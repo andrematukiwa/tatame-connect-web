@@ -11,7 +11,7 @@ import { useAuthStore } from '@/store/authStore'
 
 const loginSchema = z.object({
   email: z.string().email('Informe um e-mail válido'),
-  senha: z.string().min(6, 'A senha deve ter ao menos 6 caracteres'),
+  password: z.string().min(6, 'A senha deve ter ao menos 6 caracteres'),
 })
 
 type LoginData = z.infer<typeof loginSchema>
@@ -29,8 +29,13 @@ export function LoginPage() {
 
   const mutation = useMutation({
     mutationFn: login,
-    onSuccess: (data) => {
-      setSession(data.token, data.usuario)
+    onSuccess: (data, variables) => {
+      setSession(data.token, {
+        id: data.userId,
+        email: variables.email,
+        tipo: data.tipo,
+        plano: data.plano,
+      })
       navigate('/app')
     },
     onError: (error) => {
@@ -63,8 +68,8 @@ export function LoginPage() {
           label="Senha"
           type="password"
           placeholder="••••••••"
-          error={errors.senha?.message}
-          {...register('senha')}
+          error={errors.password?.message}
+          {...register('password')}
         />
 
         {serverError && (

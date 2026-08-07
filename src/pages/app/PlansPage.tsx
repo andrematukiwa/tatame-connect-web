@@ -1,13 +1,14 @@
 import { useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { Badge, Button, Card, ErrorState, LoadingState } from '@/components/ui'
+import { Badge, Button, Card } from '@/components/ui'
 import { CheckIcon } from '@/components/icons'
-import { listPlanos } from '@/api/subscriptions'
 import { useAuthStore } from '@/store/authStore'
 import type { Plano, PlanoTipo } from '@/types'
-import { ApiError } from '@/api/client'
 
-const FALLBACK_PLANOS: Plano[] = [
+// There is no GET /plans (or similar) endpoint on the backend — the catalog
+// of plans/prices/features is purely a frontend concept. POST
+// /subscriptions/checkout only accepts a `plano` enum value; everything else
+// here (pricing, feature bullets) is presentational only.
+const PLANOS: Plano[] = [
   {
     id: 'GRATUITO',
     nome: 'Gratuito',
@@ -22,28 +23,19 @@ const FALLBACK_PLANOS: Plano[] = [
       'Conversas novas ilimitadas',
       'Destaque nas buscas das academias',
       'Selo "Professor Premium"',
-      'Estatísticas de visualizações do perfil',
     ],
   },
   {
     id: 'PREMIUM_ACADEMIA',
     nome: 'Premium Academia',
     precoMensal: 59.9,
-    recursos: [
-      'Conversas novas ilimitadas',
-      'Vagas em destaque',
-      'Selo "Academia Premium"',
-      'Estatísticas de candidaturas',
-    ],
+    recursos: ['Conversas novas ilimitadas', 'Vagas em destaque', 'Selo "Academia Premium"'],
   },
 ]
 
 export function PlansPage() {
   const navigate = useNavigate()
   const usuario = useAuthStore((state) => state.usuario)
-  const planosQuery = useQuery({ queryKey: ['planos'], queryFn: listPlanos, retry: false })
-
-  const planos = planosQuery.data ?? FALLBACK_PLANOS
 
   function accentFor(id: PlanoTipo) {
     if (id === 'PREMIUM_ACADEMIA') return 'academia'
@@ -58,19 +50,8 @@ export function PlansPage() {
         Escolha o plano ideal para o seu perfil de {usuario?.tipo === 'ACADEMIA' ? 'academia' : 'professor'}.
       </p>
 
-      {planosQuery.isLoading && <LoadingState />}
-      {planosQuery.isError && (
-        <ErrorState
-          message={
-            planosQuery.error instanceof ApiError
-              ? planosQuery.error.message
-              : 'Não foi possível carregar os planos do servidor — mostrando valores padrão.'
-          }
-        />
-      )}
-
       <div className="grid gap-4 sm:grid-cols-3">
-        {planos.map((plano) => {
+        {PLANOS.map((plano) => {
           const accent = accentFor(plano.id)
           const isCurrentPlan = usuario?.plano === plano.id
           return (
@@ -99,7 +80,7 @@ export function PlansPage() {
                 variant={isCurrentPlan ? 'outline' : 'primary'}
                 context={accent === 'neutral' ? 'professor' : accent}
                 disabled={isCurrentPlan || plano.id === 'GRATUITO'}
-                onClick={() => navigate('/app/checkout', { state: { planoId: plano.id } })}
+                onClick={() => navigate('/app/checkout', { state: { plano: plano.id } })}
               >
                 {isCurrentPlan ? 'Plano atual' : plano.id === 'GRATUITO' ? 'Plano padrão' : 'Assinar'}
               </Button>

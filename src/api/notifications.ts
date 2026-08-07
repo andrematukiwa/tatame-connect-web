@@ -1,14 +1,11 @@
 import { api } from './client'
-import type { Notificacao } from '@/types'
+import type { Notificacao, PageResponse } from '@/types'
 
-export function listNotificacoes() {
-  return api.get<Notificacao[]>('/notificacoes')
+/** GET /notifications is paginated. No titulo/corpo/link — see src/lib/enums.ts for the client-side mapping. */
+export function listNotificacoes(params?: { page?: number; size?: number }) {
+  return api.get<PageResponse<Notificacao>>('/notifications', { query: params })
 }
 
 export function marcarComoLida(id: string) {
-  return api.patch<Notificacao>(`/notificacoes/${id}`, { lida: true })
-}
-
-export function marcarTodasComoLidas() {
-  return api.post<void>('/notificacoes/marcar-todas-lidas')
+  return api.patch<Notificacao>(`/notifications/${id}/read`)
 }

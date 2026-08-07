@@ -2,7 +2,7 @@ import { getAuthToken, useAuthStore } from '@/store/authStore'
 import type { ApiErrorBody } from '@/types'
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8081/api/tatame'
+  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:6890/api/tatame'
 
 export class ApiError extends Error {
   status: number

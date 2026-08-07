@@ -5,35 +5,25 @@ import { useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { Button, Card, Input, Select, Textarea, Badge } from '@/components/ui'
 import { ChipMultiSelect } from '@/components/form/ChipMultiSelect'
-import { AvailabilityGrid } from '@/components/form/AvailabilityGrid'
 import { WizardSteps } from '@/components/form/WizardSteps'
+import { DISPONIBILIDADE_OPTIONS, ESPECIALIDADE_OPTIONS, FAIXA_LABELS, FAIXA_OPTIONS } from '@/lib/enums'
 import {
-  FAIXA_OPTIONS,
-  ESPECIALIDADE_OPTIONS,
   professorWizardSchema,
   professorWizardDefaults,
   professorStepFields,
   type ProfessorWizardData,
 } from '@/schemas/professorWizard'
+import { registrar } from '@/api/auth'
 import { criarProfessor } from '@/api/professor'
+import { ApiError } from '@/api/client'
 import { useAuthStore } from '@/store/authStore'
 
-const STEP_LABELS = ['Dados pessoais', 'Informações profissionais', 'Certificados', 'Revisão']
-
-const FAIXA_LABELS: Record<(typeof FAIXA_OPTIONS)[number], string> = {
-  BRANCA: 'Branca',
-  AZUL: 'Azul',
-  ROXA: 'Roxa',
-  MARROM: 'Marrom',
-  PRETA: 'Preta',
-  CORAL: 'Coral',
-  VERMELHA: 'Vermelha',
-}
+const STEP_LABELS = ['Conta e dados pessoais', 'Informações profissionais', 'Certificados', 'Revisão']
 
 export function ProfessorWizard() {
   const navigate = useNavigate()
-  const usuario = useAuthStore((state) => state.usuario)
   const [step, setStep] = useState(1)
+  const [serverError, setServerError] = useState<string | null>(null)
 
   const {
     register,
@@ -51,11 +41,30 @@ export function ProfessorWizard() {
   const values = watch()
 
   const mutation = useMutation({
-    mutationFn: (data: ProfessorWizardData) =>
-      criarProfessor({
+    mutationFn: async (data: ProfessorWizardData) => {
+      // Só pula o /auth/register se a sessão já autenticada for realmente
+      // desta mesma tentativa de cadastro (mesmo e-mail, mesmo tipo) — ex.:
+      // usuário reenviou o formulário depois de uma falha na criação do
+      // perfil. Nunca reaproveita uma sessão de outra conta/tipo que por
+      // acaso esteja persistida no localStorage (ex.: login antigo).
+      const sessaoAtual = useAuthStore.getState()
+      const éRetentativaDaMesmaConta =
+        sessaoAtual.isAuthenticated &&
+        sessaoAtual.usuario?.email === data.email &&
+        sessaoAtual.usuario?.tipo === 'PROFESSOR'
+
+      if (!éRetentativaDaMesmaConta) {
+        const auth = await registrar({ email: data.email, password: data.password, tipo: 'PROFESSOR' })
+        useAuthStore.getState().setSession(auth.token, {
+          id: auth.userId,
+          email: data.email,
+          tipo: auth.tipo,
+          plano: auth.plano,
+        })
+      }
+
+      return criarProfessor({
         nome: data.nome,
-        email: data.email,
-        telefone: data.telefone,
         cidade: data.cidade,
         bairro: data.bairro,
         faixa: data.faixa,
@@ -65,8 +74,14 @@ export function ProfessorWizard() {
         bio: data.bio,
         especialidades: data.especialidades,
         disponibilidade: data.disponibilidade,
-      }),
+      })
+    },
     onSuccess: () => navigate('/app'),
+    onError: (error) => {
+      setServerError(
+        error instanceof ApiError ? error.message : 'Não foi possível concluir o cadastro. Tente novamente.',
+      )
+    },
   })
 
   async function goNext() {
@@ -83,24 +98,32 @@ export function ProfessorWizard() {
     <Card className="p-6 sm:p-8">
       <div className="mb-2 flex items-center gap-2">
         <Badge tone="professor">Cadastro de Professor</Badge>
-        {usuario && <Badge tone="neutral">{usuario.email}</Badge>}
       </div>
       <WizardSteps steps={STEP_LABELS} current={step} accent="professor" />
 
       <form
-        onSubmit={handleSubmit((data) => mutation.mutate(data))}
+        onSubmit={handleSubmit((data) => {
+          setServerError(null)
+          mutation.mutate(data)
+        })}
         className="flex flex-col gap-5"
       >
         {step === 1 && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Nome completo" error={errors.nome?.message} {...register('nome')} />
             <Input label="E-mail" type="email" error={errors.email?.message} {...register('email')} />
-            <Input label="Telefone" error={errors.telefone?.message} {...register('telefone')} />
+            <Input
+              label="Senha"
+              type="password"
+              placeholder="Mínimo de 8 caracteres"
+              error={errors.password?.message}
+              {...register('password')}
+            />
+            <Input label="Nome completo" error={errors.nome?.message} {...register('nome')} />
             <Input label="Cidade" error={errors.cidade?.message} {...register('cidade')} />
             <Input label="Bairro" error={errors.bairro?.message} {...register('bairro')} />
             <Select
               label="Faixa"
-              options={FAIXA_OPTIONS.map((faixa) => ({ value: faixa, label: FAIXA_LABELS[faixa] }))}
+              options={FAIXA_OPTIONS}
               error={errors.faixa?.message}
               {...register('faixa')}
             />
@@ -147,9 +170,10 @@ export function ProfessorWizard() {
               control={control}
               name="disponibilidade"
               render={({ field }) => (
-                <AvailabilityGrid
+                <ChipMultiSelect
                   label="Disponibilidade"
-                  value={field.value}
+                  options={DISPONIBILIDADE_OPTIONS}
+                  value={field.value ?? []}
                   onChange={field.onChange}
                   error={errors.disponibilidade?.message}
                 />
@@ -165,6 +189,10 @@ export function ProfessorWizard() {
             render={({ field }) => (
               <div className="flex flex-col gap-3">
                 <span className="text-sm font-medium text-text">Certificados (opcional)</span>
+                <p className="text-xs text-text-faint">
+                  Os arquivos ficam apenas neste dispositivo — o Tatame Connect ainda não tem upload de
+                  certificados no servidor.
+                </p>
                 <input
                   type="file"
                   multiple
@@ -211,29 +239,33 @@ export function ProfessorWizard() {
         {step === 4 && (
           <div className="flex flex-col gap-4 text-sm">
             <h2 className="text-base font-semibold">Revise seus dados</h2>
-            <ReviewRow label="Nome" value={values.nome} />
             <ReviewRow label="E-mail" value={values.email} />
-            <ReviewRow label="Telefone" value={values.telefone} />
-            <ReviewRow label="Cidade / Bairro" value={`${values.cidade} / ${values.bairro}`} />
+            <ReviewRow label="Nome" value={values.nome} />
+            <ReviewRow label="Cidade / Bairro" value={`${values.cidade} / ${values.bairro || '—'}`} />
             <ReviewRow label="Faixa" value={FAIXA_LABELS[values.faixa]} />
-            <ReviewRow label="Equipe" value={values.equipe} />
+            <ReviewRow label="Equipe" value={values.equipe || '—'} />
             <ReviewRow label="Anos de experiência" value={String(values.anosExperiencia)} />
             <ReviewRow label="Valor pretendido" value={`R$ ${values.valorPretendido}/mês`} />
-            <ReviewRow label="Bio" value={values.bio} />
-            <ReviewRow label="Especialidades" value={values.especialidades.join(', ') || '—'} />
+            <ReviewRow label="Bio" value={values.bio || '—'} />
+            <ReviewRow
+              label="Especialidades"
+              value={values.especialidades.join(', ') || '—'}
+            />
             <ReviewRow
               label="Disponibilidade"
-              value={
-                values.disponibilidade.length
-                  ? `${values.disponibilidade.length} horário(s) selecionado(s)`
-                  : '—'
-              }
+              value={values.disponibilidade?.length ? `${values.disponibilidade.length} período(s) selecionado(s)` : '—'}
             />
             <ReviewRow
               label="Certificados"
               value={values.certificados?.length ? `${values.certificados.length} arquivo(s)` : 'Nenhum'}
             />
           </div>
+        )}
+
+        {serverError && (
+          <p className="rounded-lg border border-professor/30 bg-professor/10 px-3 py-2 text-sm text-professor">
+            {serverError}
+          </p>
         )}
 
         <div className="mt-4 flex items-center justify-between">

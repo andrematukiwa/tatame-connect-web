@@ -2,21 +2,23 @@ import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Avatar, Button, ErrorState, LoadingState } from '@/components/ui'
-import { enviarMensagem, getConversa, listMensagens } from '@/api/messages'
+import { enviarMensagem, listConversas, listMensagens } from '@/api/messages'
+import { ApiError } from '@/api/client'
 import { useAuthStore } from '@/store/authStore'
+import { useResolvePerfil } from '@/hooks/useResolvePerfil'
 import { cn } from '@/lib/cn'
 
+/** There's no GET /conversations/{id} on the backend, so the conversation is looked up from the (cached) list. */
 export function MessageThreadPage() {
   const { conversationId } = useParams<{ conversationId: string }>()
   const usuario = useAuthStore((state) => state.usuario)
   const queryClient = useQueryClient()
   const [texto, setTexto] = useState('')
+  const [sendError, setSendError] = useState<string | null>(null)
+  const { resolve } = useResolvePerfil()
 
-  const conversaQuery = useQuery({
-    queryKey: ['conversa', conversationId],
-    queryFn: () => getConversa(conversationId!),
-    enabled: !!conversationId,
-  })
+  const conversasQuery = useQuery({ queryKey: ['conversas'], queryFn: listConversas })
+  const conversa = conversasQuery.data?.find((item) => item.id === conversationId)
 
   const mensagensQuery = useQuery({
     queryKey: ['mensagens', conversationId],
@@ -28,18 +30,22 @@ export function MessageThreadPage() {
     mutationFn: (mensagem: string) => enviarMensagem(conversationId!, mensagem),
     onSuccess: () => {
       setTexto('')
+      setSendError(null)
       queryClient.invalidateQueries({ queryKey: ['mensagens', conversationId] })
-      queryClient.invalidateQueries({ queryKey: ['conversas'] })
+    },
+    onError: (error) => {
+      setSendError(error instanceof ApiError ? error.message : 'Não foi possível enviar a mensagem.')
     },
   })
 
-  if (conversaQuery.isLoading || mensagensQuery.isLoading) return <LoadingState />
-  if (conversaQuery.isError || !conversaQuery.data) {
+  if (conversasQuery.isLoading || mensagensQuery.isLoading) return <LoadingState />
+  if (conversasQuery.isError || !conversa) {
     return <ErrorState message="Não foi possível carregar esta conversa." />
   }
 
-  const conversa = conversaQuery.data
-  const mensagens = mensagensQuery.data ?? []
+  const outroId = conversa.participanteAId === usuario?.id ? conversa.participanteBId : conversa.participanteAId
+  const outroNome = resolve(outroId)?.nome ?? 'Usuário'
+  const mensagens = mensagensQuery.data?.content ?? []
 
   return (
     <div className="flex h-[70vh] flex-col">
@@ -47,13 +53,13 @@ export function MessageThreadPage() {
         <Link to="/app/mensagens" className="text-sm text-text-muted">
           ←
         </Link>
-        <Avatar name={conversa.participanteNome} src={conversa.participanteAvatarUrl} size="sm" />
-        <p className="font-semibold">{conversa.participanteNome}</p>
+        <Avatar name={outroNome} size="sm" />
+        <p className="font-semibold">{outroNome}</p>
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto py-3">
         {mensagens.map((mensagem) => {
-          const isMine = mensagem.remetenteId === usuario?.id
+          const isMine = mensagem.autorId === usuario?.id
           return (
             <div key={mensagem.id} className={cn('flex', isMine ? 'justify-end' : 'justify-start')}>
               <div
@@ -62,7 +68,7 @@ export function MessageThreadPage() {
                   isMine ? 'bg-professor text-[#0c0d10]' : 'border border-border bg-surface-2 text-text',
                 )}
               >
-                {mensagem.texto}
+                {mensagem.corpo}
               </div>
             </div>
           )
@@ -73,6 +79,8 @@ export function MessageThreadPage() {
           </p>
         )}
       </div>
+
+      {sendError && <p className="mb-2 text-xs text-professor">{sendError}</p>}
 
       <form
         className="flex items-center gap-2 border-t border-border pt-3"

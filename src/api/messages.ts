@@ -1,28 +1,21 @@
 import { api } from './client'
-import type { Conversa, Mensagem, UsoMensal } from '@/types'
+import type { Conversa, Mensagem, PageResponse } from '@/types'
 
+/** GET /conversations returns a plain array — no Page envelope. */
 export function listConversas() {
-  return api.get<Conversa[]>('/mensagens/conversas')
+  return api.get<Conversa[]>('/conversations')
 }
 
-export function getConversa(id: string) {
-  return api.get<Conversa>(`/mensagens/conversas/${id}`)
+/** Starts a new conversation. Body key is `participanteBId` (the other account's user id), response is the Conversation. */
+export function iniciarConversa(participanteBId: string) {
+  return api.post<Conversa>('/conversations', { participanteBId })
 }
 
-export function listMensagens(conversaId: string) {
-  return api.get<Mensagem[]>(`/mensagens/conversas/${conversaId}/mensagens`)
+/** GET /conversations/{id}/messages is paginated (Page<MessageResponseDto>). */
+export function listMensagens(conversationId: string) {
+  return api.get<PageResponse<Mensagem>>(`/conversations/${conversationId}/messages`)
 }
 
-export function enviarMensagem(conversaId: string, texto: string) {
-  return api.post<Mensagem>(`/mensagens/conversas/${conversaId}/mensagens`, { texto })
-}
-
-/** Starts a brand-new conversation with a target user (counts toward the free-plan monthly limit). */
-export function iniciarConversa(destinatarioId: string, texto: string) {
-  return api.post<Conversa>('/mensagens/conversas', { destinatarioId, texto })
-}
-
-/** Used to check remaining quota before allowing "start new conversation" actions in the UI. */
-export function getUsoMensal() {
-  return api.get<UsoMensal>('/mensagens/uso-mensal')
+export function enviarMensagem(conversationId: string, corpo: string) {
+  return api.post<Mensagem>(`/conversations/${conversationId}/messages`, { corpo })
 }

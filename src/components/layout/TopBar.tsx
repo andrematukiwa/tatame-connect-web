@@ -1,12 +1,14 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Logo } from '@/components/Logo'
 import { Avatar, Badge } from '@/components/ui'
-import { BellIcon } from '@/components/icons'
+import { NotificationsMenu } from './NotificationsMenu'
 import { useAuthStore } from '@/store/authStore'
+import { useMeuPerfil } from '@/hooks/useMeuPerfil'
 
 export function TopBar() {
   const usuario = useAuthStore((state) => state.usuario)
   const navigate = useNavigate()
+  const perfilQuery = useMeuPerfil()
 
   const premiumTone = usuario?.tipo === 'ACADEMIA' ? 'academia' : 'professor'
   const isPremium = usuario?.plano === 'PREMIUM_PROFESSOR' || usuario?.plano === 'PREMIUM_ACADEMIA'
@@ -24,20 +26,14 @@ export function TopBar() {
           </Badge>
         )}
 
-        <button
-          type="button"
-          aria-label="Notificações"
-          className="rounded-full p-2 text-text-muted hover:bg-surface-2 hover:text-text"
-        >
-          <BellIcon className="h-5 w-5" />
-        </button>
+        <NotificationsMenu />
 
         <button
           type="button"
           onClick={() => navigate('/app/perfil/editar')}
           aria-label="Meu perfil"
         >
-          <Avatar name={usuario?.nome ?? '?'} src={usuario?.avatarUrl} size="sm" />
+          <Avatar name={perfilQuery.data?.nome ?? usuario?.email ?? '?'} size="sm" />
         </button>
       </div>
     </header>

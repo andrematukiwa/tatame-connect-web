@@ -4,11 +4,12 @@ import { Badge, Card, CardHeader, CardTitle, EmptyState, ErrorState, LoadingStat
 import { useAuthStore } from '@/store/authStore'
 import { listMinhasVagas, searchVagas } from '@/api/vaga'
 import { ApiError } from '@/api/client'
-import type { VagaStatus } from '@/types'
+import { useAcademiaByUserId } from '@/hooks/useResolvePerfil'
+import { FAIXA_LABELS, VAGA_STATUS_LABELS } from '@/lib/enums'
+import type { Vaga, VagaStatus } from '@/types'
 
 const statusTone: Record<VagaStatus, 'success' | 'neutral'> = {
   ABERTA: 'success',
-  PAUSADA: 'neutral',
   FECHADA: 'neutral',
 }
 
@@ -46,20 +47,31 @@ export function VagasListPage() {
       <div className="grid gap-3 sm:grid-cols-2">
         {vagasQuery.data?.map((vaga) => (
           <Link key={vaga.id} to={`/app/vagas/${vaga.id}`}>
-            <Card interactive>
-              <CardHeader>
-                <CardTitle>{vaga.titulo}</CardTitle>
-                <Badge tone={statusTone[vaga.status]}>{vaga.status}</Badge>
-              </CardHeader>
-              <p className="text-sm text-text-muted">{vaga.academiaNome}</p>
-              <p className="mt-1 text-xs text-text-faint">
-                {vaga.bairro}, {vaga.cidade} · Faixa mínima {vaga.faixaMinima}
-              </p>
-              <p className="mt-2 text-sm font-semibold text-academia">R$ {vaga.valorOferecido}/mês</p>
-            </Card>
+            <VagaCard vaga={vaga} showAcademia={!isAcademia} />
           </Link>
         ))}
       </div>
     </div>
+  )
+}
+
+function VagaCard({ vaga, showAcademia }: { vaga: Vaga; showAcademia: boolean }) {
+  const academiaQuery = useAcademiaByUserId(showAcademia ? vaga.academiaId : undefined)
+
+  return (
+    <Card interactive>
+      <CardHeader>
+        <CardTitle>Faixa mínima {FAIXA_LABELS[vaga.faixaMinima]}</CardTitle>
+        <Badge tone={statusTone[vaga.status]}>{VAGA_STATUS_LABELS[vaga.status]}</Badge>
+      </CardHeader>
+      {showAcademia && (
+        <p className="text-sm text-text-muted">
+          {academiaQuery.data?.nome ?? (academiaQuery.isLoading ? 'Carregando…' : 'Academia')}
+          {academiaQuery.data?.cidade ? ` · ${academiaQuery.data.cidade}` : ''}
+        </p>
+      )}
+      <p className="mt-1 text-xs text-text-faint">Experiência mínima: {vaga.experienciaMinima} ano(s)</p>
+      <p className="mt-2 text-sm font-semibold text-academia">R$ {vaga.valorOferecido}/mês</p>
+    </Card>
   )
 }

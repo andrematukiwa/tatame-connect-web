@@ -4,34 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Card, Input, Select, Textarea, ErrorState, LoadingState } from '@/components/ui'
 import { ChipMultiSelect } from '@/components/form/ChipMultiSelect'
-import { AvailabilityGrid } from '@/components/form/AvailabilityGrid'
 import { getMeuPerfilProfessor, atualizarProfessor } from '@/api/professor'
 import { getMeuPerfilAcademia, atualizarAcademia } from '@/api/academia'
 import { useAuthStore } from '@/store/authStore'
-import {
-  FAIXA_OPTIONS,
-  ESPECIALIDADE_OPTIONS,
-  professorStep1Schema,
-  professorStep2Schema,
-} from '@/schemas/professorWizard'
-import { academiaStep1Schema, academiaStep2Schema, ESTRUTURA_OPTIONS } from '@/schemas/academiaWizard'
-import { z } from 'zod'
-
-const professorEditSchema = professorStep1Schema.merge(professorStep2Schema)
-type ProfessorEditData = z.infer<typeof professorEditSchema>
-
-const academiaEditSchema = academiaStep1Schema.merge(academiaStep2Schema)
-type AcademiaEditData = z.infer<typeof academiaEditSchema>
-
-const FAIXA_LABELS: Record<(typeof FAIXA_OPTIONS)[number], string> = {
-  BRANCA: 'Branca',
-  AZUL: 'Azul',
-  ROXA: 'Roxa',
-  MARROM: 'Marrom',
-  PRETA: 'Preta',
-  CORAL: 'Coral',
-  VERMELHA: 'Vermelha',
-}
+import { DISPONIBILIDADE_OPTIONS, ESPECIALIDADE_OPTIONS, ESTRUTURA_OPTIONS, FAIXA_OPTIONS, TIPO_ESPACO_OPTIONS } from '@/lib/enums'
+import { professorProfileSchema, type ProfessorProfileFormData } from '@/schemas/professorWizard'
+import { academiaProfileSchema, type AcademiaProfileFormData } from '@/schemas/academiaWizard'
 
 export function EditProfilePage() {
   const usuario = useAuthStore((state) => state.usuario)
@@ -52,14 +30,12 @@ function EditProfessorProfile() {
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<ProfessorEditData>({ resolver: zodResolver(professorEditSchema) })
+  } = useForm<ProfessorProfileFormData>({ resolver: zodResolver(professorProfileSchema) })
 
   useEffect(() => {
     if (perfilQuery.data) {
       reset({
         nome: perfilQuery.data.nome,
-        email: perfilQuery.data.email,
-        telefone: perfilQuery.data.telefone,
         cidade: perfilQuery.data.cidade,
         bairro: perfilQuery.data.bairro,
         faixa: perfilQuery.data.faixa,
@@ -68,13 +44,13 @@ function EditProfessorProfile() {
         valorPretendido: perfilQuery.data.valorPretendido,
         bio: perfilQuery.data.bio,
         especialidades: perfilQuery.data.especialidades,
-        disponibilidade: perfilQuery.data.disponibilidade,
+        disponibilidade: perfilQuery.data.disponibilidade ?? [],
       })
     }
   }, [perfilQuery.data, reset])
 
   const mutation = useMutation({
-    mutationFn: (data: ProfessorEditData) => atualizarProfessor(perfilQuery.data!.id, data),
+    mutationFn: (data: ProfessorProfileFormData) => atualizarProfessor(data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['meu-perfil-professor'] }),
   })
 
@@ -89,13 +65,11 @@ function EditProfessorProfile() {
       <form className="flex flex-col gap-4" onSubmit={handleSubmit((data) => mutation.mutate(data))}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Nome completo" error={errors.nome?.message} {...register('nome')} />
-          <Input label="E-mail" type="email" error={errors.email?.message} {...register('email')} />
-          <Input label="Telefone" error={errors.telefone?.message} {...register('telefone')} />
           <Input label="Cidade" error={errors.cidade?.message} {...register('cidade')} />
           <Input label="Bairro" error={errors.bairro?.message} {...register('bairro')} />
           <Select
             label="Faixa"
-            options={FAIXA_OPTIONS.map((faixa) => ({ value: faixa, label: FAIXA_LABELS[faixa] }))}
+            options={FAIXA_OPTIONS}
             error={errors.faixa?.message}
             {...register('faixa')}
           />
@@ -131,8 +105,9 @@ function EditProfessorProfile() {
           control={control}
           name="disponibilidade"
           render={({ field }) => (
-            <AvailabilityGrid
+            <ChipMultiSelect
               label="Disponibilidade"
+              options={DISPONIBILIDADE_OPTIONS}
               value={field.value ?? []}
               onChange={field.onChange}
               error={errors.disponibilidade?.message}
@@ -158,24 +133,24 @@ function EditAcademiaProfile() {
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<AcademiaEditData>({ resolver: zodResolver(academiaEditSchema) })
+  } = useForm<AcademiaProfileFormData>({ resolver: zodResolver(academiaProfileSchema) })
 
   useEffect(() => {
     if (perfilQuery.data) {
       reset({
-        nomeFantasia: perfilQuery.data.nomeFantasia,
-        email: perfilQuery.data.email,
-        telefone: perfilQuery.data.telefone,
+        nome: perfilQuery.data.nome,
+        responsavel: perfilQuery.data.responsavel,
+        tipoEspaco: perfilQuery.data.tipoEspaco,
+        enderecoAproximado: perfilQuery.data.enderecoAproximado,
         cidade: perfilQuery.data.cidade,
         bairro: perfilQuery.data.bairro,
-        estrutura: perfilQuery.data.estrutura,
-        horarios: perfilQuery.data.horarios,
+        estrutura: perfilQuery.data.estrutura ?? [],
       })
     }
   }, [perfilQuery.data, reset])
 
   const mutation = useMutation({
-    mutationFn: (data: AcademiaEditData) => atualizarAcademia(perfilQuery.data!.id, data),
+    mutationFn: (data: AcademiaProfileFormData) => atualizarAcademia(data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['meu-perfil-academia'] }),
   })
 
@@ -189,13 +164,19 @@ function EditAcademiaProfile() {
       <h1 className="mb-6 text-xl font-bold">Editar perfil de academia</h1>
       <form className="flex flex-col gap-4" onSubmit={handleSubmit((data) => mutation.mutate(data))}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label="Nome da academia"
-            error={errors.nomeFantasia?.message}
-            {...register('nomeFantasia')}
+          <Input label="Nome da academia" error={errors.nome?.message} {...register('nome')} />
+          <Input label="Responsável" error={errors.responsavel?.message} {...register('responsavel')} />
+          <Select
+            label="Tipo de espaço"
+            options={TIPO_ESPACO_OPTIONS}
+            error={errors.tipoEspaco?.message}
+            {...register('tipoEspaco')}
           />
-          <Input label="E-mail" type="email" error={errors.email?.message} {...register('email')} />
-          <Input label="Telefone" error={errors.telefone?.message} {...register('telefone')} />
+          <Input
+            label="Endereço aproximado"
+            error={errors.enderecoAproximado?.message}
+            {...register('enderecoAproximado')}
+          />
           <Input label="Cidade" error={errors.cidade?.message} {...register('cidade')} />
           <Input label="Bairro" error={errors.bairro?.message} {...register('bairro')} />
         </div>
@@ -209,19 +190,6 @@ function EditAcademiaProfile() {
               value={field.value ?? []}
               onChange={field.onChange}
               error={errors.estrutura?.message}
-              accent="academia"
-            />
-          )}
-        />
-        <Controller
-          control={control}
-          name="horarios"
-          render={({ field }) => (
-            <AvailabilityGrid
-              label="Horários de funcionamento"
-              value={field.value ?? []}
-              onChange={field.onChange}
-              error={errors.horarios?.message}
               accent="academia"
             />
           )}

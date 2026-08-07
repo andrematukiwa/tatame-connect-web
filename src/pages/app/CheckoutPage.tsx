@@ -6,8 +6,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Button, Card, Input, Select, Badge } from '@/components/ui'
 import { checkout } from '@/api/subscriptions'
+import { useAuthStore } from '@/store/authStore'
+import { ApiError } from '@/api/client'
 import type { PlanoTipo } from '@/types'
 
+// The card/Pix/boleto fields below are purely a simulated-checkout UI —
+// POST /subscriptions/checkout only accepts `{ plano }`, there's no real
+// payment gateway wired up on the backend.
 const checkoutSchema = z.object({
   metodoPagamento: z.enum(['CARTAO', 'PIX', 'BOLETO']),
   numero: z.string().optional(),
@@ -27,8 +32,12 @@ const PLANO_LABELS: Record<PlanoTipo, string> = {
 export function CheckoutPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const planoId = (location.state as { planoId?: PlanoTipo } | null)?.planoId ?? 'PREMIUM_PROFESSOR'
+  const setSession = useAuthStore((state) => state.setSession)
+  const usuario = useAuthStore((state) => state.usuario)
+  const token = useAuthStore((state) => state.token)
+  const plano = (location.state as { plano?: PlanoTipo } | null)?.plano ?? 'PREMIUM_PROFESSOR'
   const [confirmed, setConfirmed] = useState(false)
+  const [serverError, setServerError] = useState<string | null>(null)
 
   const { register, handleSubmit, watch } = useForm<CheckoutData>({
     resolver: zodResolver(checkoutSchema),
@@ -38,21 +47,18 @@ export function CheckoutPage() {
   const metodo = watch('metodoPagamento')
 
   const mutation = useMutation({
-    mutationFn: (data: CheckoutData) =>
-      checkout({
-        planoId,
-        metodoPagamento: data.metodoPagamento,
-        cartao:
-          data.metodoPagamento === 'CARTAO'
-            ? {
-                numero: data.numero ?? '',
-                nome: data.nome ?? '',
-                validade: data.validade ?? '',
-                cvv: data.cvv ?? '',
-              }
-            : undefined,
-      }),
-    onSuccess: () => setConfirmed(true),
+    mutationFn: () => checkout(plano),
+    onSuccess: (assinatura) => {
+      if (usuario && token) {
+        setSession(token, { ...usuario, plano: assinatura.plano })
+      }
+      setConfirmed(true)
+    },
+    onError: (error) => {
+      setServerError(
+        error instanceof ApiError ? error.message : 'Não foi possível confirmar a assinatura. Tente novamente.',
+      )
+    },
   })
 
   if (confirmed) {
@@ -60,7 +66,7 @@ export function CheckoutPage() {
       <Card className="mx-auto max-w-md p-8 text-center">
         <h1 className="mb-2 text-xl font-bold">Assinatura confirmada</h1>
         <p className="mb-6 text-sm text-text-muted">
-          Seu plano {PLANO_LABELS[planoId]} foi ativado (checkout simulado, sem cobrança real).
+          Seu plano {PLANO_LABELS[plano]} foi ativado (checkout simulado, sem cobrança real).
         </p>
         <Button context="professor" onClick={() => navigate('/app')}>
           Ir para o painel
@@ -74,7 +80,7 @@ export function CheckoutPage() {
       <div className="mb-6">
         <h1 className="text-xl font-bold">Checkout</h1>
         <Badge tone="neutral" className="mt-2">
-          Plano selecionado: {PLANO_LABELS[planoId]}
+          Plano selecionado: {PLANO_LABELS[plano]}
         </Badge>
         <p className="mt-2 text-xs text-text-faint">
           Ambiente de demonstração — nenhum gateway de pagamento real está conectado.
@@ -83,7 +89,10 @@ export function CheckoutPage() {
 
       <form
         className="flex flex-col gap-4"
-        onSubmit={handleSubmit((data) => mutation.mutate(data))}
+        onSubmit={handleSubmit(() => {
+          setServerError(null)
+          mutation.mutate()
+        })}
       >
         <Select
           label="Método de pagamento"
@@ -117,6 +126,8 @@ export function CheckoutPage() {
             Um boleto simulado seria gerado aqui.
           </p>
         )}
+
+        {serverError && <p className="text-sm text-professor">{serverError}</p>}
 
         <Button type="submit" context="professor" fullWidth isLoading={mutation.isPending}>
           Confirmar assinatura

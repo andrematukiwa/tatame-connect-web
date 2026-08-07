@@ -1,58 +1,48 @@
 import { z } from 'zod'
+import { DISPONIBILIDADE_VALUES, ESPECIALIDADE_VALUES, FAIXA_VALUES } from '@/types'
 
-export const FAIXA_OPTIONS = [
-  'BRANCA',
-  'AZUL',
-  'ROXA',
-  'MARROM',
-  'PRETA',
-  'CORAL',
-  'VERMELHA',
-] as const
-
-export const ESPECIALIDADE_OPTIONS = [
-  'Jiu-Jitsu Gi',
-  'No-Gi',
-  'Infantil',
-  'Competição',
-  'Iniciantes',
-  'Autodefesa',
-  'Condicionamento físico',
-  'Faixas pretas',
-]
-
-const disponibilidadeSlotSchema = z.object({
-  dia: z.enum(['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB', 'DOM']),
-  periodo: z.enum(['MANHA', 'TARDE', 'NOITE']),
-})
-
-export const professorStep1Schema = z.object({
-  nome: z.string().min(3, 'Informe seu nome completo'),
+/** Account-level fields (only used at signup — /auth/register has no `nome`, only email/password/tipo). */
+export const professorAccountSchema = z.object({
   email: z.string().email('E-mail inválido'),
-  telefone: z.string().min(8, 'Telefone inválido'),
+  password: z.string().min(8, 'A senha deve ter ao menos 8 caracteres'),
+})
+export type ProfessorAccountData = z.infer<typeof professorAccountSchema>
+
+/** Mirrors ProfessorProfileRequestDto step 1 (identity/graduação). */
+export const professorProfileStep1Schema = z.object({
+  nome: z.string().min(3, 'Informe seu nome completo'),
   cidade: z.string().min(2, 'Informe a cidade'),
-  bairro: z.string().min(2, 'Informe o bairro'),
-  faixa: z.enum(FAIXA_OPTIONS, { required_error: 'Selecione sua faixa' }),
-  equipe: z.string().min(2, 'Informe sua equipe/academia de origem'),
+  bairro: z.string().optional(),
+  faixa: z.enum(FAIXA_VALUES, { required_error: 'Selecione sua faixa' }),
+  equipe: z.string().optional(),
   anosExperiencia: z.coerce
     .number({ invalid_type_error: 'Informe um número' })
     .min(0, 'Não pode ser negativo')
     .max(60, 'Verifique o valor informado'),
 })
 
-export const professorStep2Schema = z.object({
+/** Mirrors ProfessorProfileRequestDto step 2 (perfil profissional). */
+export const professorProfileStep2Schema = z.object({
   valorPretendido: z.coerce
     .number({ invalid_type_error: 'Informe um valor' })
     .min(0, 'Não pode ser negativo'),
-  bio: z
-    .string()
-    .min(20, 'Escreva pelo menos 20 caracteres')
-    .max(600, 'Máximo de 600 caracteres'),
-  especialidades: z.array(z.string()).min(1, 'Selecione ao menos uma especialidade'),
-  disponibilidade: z.array(disponibilidadeSlotSchema).min(1, 'Selecione ao menos um horário'),
+  bio: z.string().max(600, 'Máximo de 600 caracteres').optional(),
+  especialidades: z
+    .array(z.enum(ESPECIALIDADE_VALUES))
+    .min(1, 'Selecione ao menos uma especialidade'),
+  disponibilidade: z.array(z.enum(DISPONIBILIDADE_VALUES)).optional().default([]),
 })
 
-export const professorStep3Schema = z.object({
+/** Full ProfessorProfileRequestDto shape — used as-is by both the wizard and the edit-profile form. */
+export const professorProfileSchema = professorProfileStep1Schema.merge(professorProfileStep2Schema)
+export type ProfessorProfileFormData = z.infer<typeof professorProfileSchema>
+
+/**
+ * Certificates are wizard-only UI state: there is no upload endpoint on the
+ * backend, so these files never leave the browser (kept only so step 3 of
+ * the wizard keeps working as a local-only preview list).
+ */
+export const professorCertificadosSchema = z.object({
   certificados: z
     .array(
       z.object({
@@ -65,23 +55,23 @@ export const professorStep3Schema = z.object({
     .default([]),
 })
 
-export const professorWizardSchema = professorStep1Schema
-  .merge(professorStep2Schema)
-  .merge(professorStep3Schema)
+export const professorWizardSchema = professorAccountSchema
+  .merge(professorProfileSchema)
+  .merge(professorCertificadosSchema)
 
 export type ProfessorWizardData = z.infer<typeof professorWizardSchema>
 
 export const professorStepFields: Record<number, (keyof ProfessorWizardData)[]> = {
-  1: ['nome', 'email', 'telefone', 'cidade', 'bairro', 'faixa', 'equipe', 'anosExperiencia'],
+  1: ['email', 'password', 'nome', 'cidade', 'bairro', 'faixa', 'equipe', 'anosExperiencia'],
   2: ['valorPretendido', 'bio', 'especialidades', 'disponibilidade'],
   3: ['certificados'],
   4: [],
 }
 
 export const professorWizardDefaults: ProfessorWizardData = {
-  nome: '',
   email: '',
-  telefone: '',
+  password: '',
+  nome: '',
   cidade: '',
   bairro: '',
   faixa: 'BRANCA',

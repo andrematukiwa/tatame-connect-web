@@ -3,10 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState } from '@/components/ui'
 import { listFavoritos, removerFavorito } from '@/api/favorites'
 import { ApiError } from '@/api/client'
+import { useResolvePerfil } from '@/hooks/useResolvePerfil'
 
 export function FavoritesPage() {
   const queryClient = useQueryClient()
   const favoritosQuery = useQuery({ queryKey: ['favoritos'], queryFn: listFavoritos })
+  const { resolve, isLoading: resolvendoPerfis } = useResolvePerfil()
 
   const removeMutation = useMutation({
     mutationFn: removerFavorito,
@@ -35,24 +37,31 @@ export function FavoritesPage() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {favoritosQuery.data?.map((favorito) => (
-          <Card key={favorito.id} className="flex items-center justify-between gap-3">
-            <Link to={`/app/perfil/${favorito.alvoId}`} className="min-w-0 flex-1">
-              <Badge tone={favorito.alvoTipo === 'PROFESSOR' ? 'professor' : 'academia'}>
-                {favorito.alvoTipo === 'PROFESSOR' ? 'Professor' : 'Academia'}
-              </Badge>
-              <p className="mt-2 truncate text-sm text-text-muted">Ver perfil</p>
-            </Link>
-            <Button
-              variant="ghost"
-              context="neutral"
-              onClick={() => removeMutation.mutate(favorito.id)}
-              isLoading={removeMutation.isPending}
-            >
-              Remover
-            </Button>
-          </Card>
-        ))}
+        {favoritosQuery.data?.map((favorito) => {
+          const perfil = resolve(favorito.alvoId)
+          const nome = perfil?.nome ?? (resolvendoPerfis ? 'Carregando…' : 'Usuário')
+          const tone = perfil?.tipo === 'PROFESSOR' ? 'professor' : perfil?.tipo === 'ACADEMIA' ? 'academia' : 'neutral'
+
+          return (
+            <Card key={favorito.id} className="flex items-center justify-between gap-3">
+              <Link
+                to={perfil ? `/app/perfil/${perfil.id}` : '#'}
+                className="min-w-0 flex-1"
+              >
+                <Badge tone={tone}>{perfil?.tipo === 'PROFESSOR' ? 'Professor' : perfil?.tipo === 'ACADEMIA' ? 'Academia' : '—'}</Badge>
+                <p className="mt-2 truncate text-sm font-semibold text-text">{nome}</p>
+              </Link>
+              <Button
+                variant="ghost"
+                context="neutral"
+                onClick={() => removeMutation.mutate(favorito.alvoId)}
+                isLoading={removeMutation.isPending}
+              >
+                Remover
+              </Button>
+            </Card>
+          )
+        })}
       </div>
     </div>
   )

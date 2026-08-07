@@ -1,74 +1,83 @@
 import { z } from 'zod'
-import { FAIXA_OPTIONS, ESPECIALIDADE_OPTIONS } from './professorWizard'
+import { ESPECIALIDADE_VALUES, ESTRUTURA_VALUES, FAIXA_VALUES, TIPO_ESPACO_VALUES } from '@/types'
 
-export const ESTRUTURA_OPTIONS = [
-  'Tatame profissional',
-  'Vestiário',
-  'Estacionamento',
-  'Loja de equipamentos',
-  'Sala de musculação',
-  'Ar condicionado',
-  'Turmas infantis',
-  'Turmas de competição',
-]
-
-const disponibilidadeSlotSchema = z.object({
-  dia: z.enum(['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB', 'DOM']),
-  periodo: z.enum(['MANHA', 'TARDE', 'NOITE']),
-})
-
-export const academiaStep1Schema = z.object({
-  nomeFantasia: z.string().min(2, 'Informe o nome da academia'),
+/** Account-level fields (only used at signup — /auth/register has no `nome`, only email/password/tipo). */
+export const academiaAccountSchema = z.object({
   email: z.string().email('E-mail inválido'),
-  telefone: z.string().min(8, 'Telefone inválido'),
+  password: z.string().min(8, 'A senha deve ter ao menos 8 caracteres'),
+})
+export type AcademiaAccountData = z.infer<typeof academiaAccountSchema>
+
+/** Mirrors AcademiaProfileRequestDto step 1 (identidade). */
+export const academiaProfileStep1Schema = z.object({
+  nome: z.string().min(2, 'Informe o nome da academia'),
+  responsavel: z.string().optional(),
+  tipoEspaco: z.enum(TIPO_ESPACO_VALUES, { required_error: 'Selecione o tipo de espaço' }),
+  enderecoAproximado: z.string().optional(),
   cidade: z.string().min(2, 'Informe a cidade'),
-  bairro: z.string().min(2, 'Informe o bairro'),
+  bairro: z.string().optional(),
 })
 
-export const academiaStep2Schema = z.object({
-  estrutura: z.array(z.string()).min(1, 'Selecione ao menos um item de estrutura'),
-  horarios: z.array(disponibilidadeSlotSchema).min(1, 'Selecione ao menos um horário de funcionamento'),
+/** Mirrors AcademiaProfileRequestDto step 2 (estrutura). Note: no `horarios` here — the academia profile has no such field. */
+export const academiaProfileStep2Schema = z.object({
+  estrutura: z.array(z.enum(ESTRUTURA_VALUES)).optional().default([]),
 })
 
-export const academiaStep3Schema = z.object({
-  titulo: z.string().min(4, 'Dê um título para a vaga'),
-  faixaMinima: z.enum(FAIXA_OPTIONS, { required_error: 'Selecione a faixa mínima' }),
-  especialidades: z.array(z.string()).min(1, 'Selecione ao menos uma especialidade desejada'),
+/** Full AcademiaProfileRequestDto shape — used as-is by both the wizard and the edit-profile form. */
+export const academiaProfileSchema = academiaProfileStep1Schema.merge(academiaProfileStep2Schema)
+export type AcademiaProfileFormData = z.infer<typeof academiaProfileSchema>
+
+/**
+ * Mirrors VagaRequestDto. The academia wizard collects these fields too,
+ * because (per the original 4-step prototype) step 3 is "vaga e perfil
+ * procurado" — after creating the academia profile we also POST /vagas with
+ * exactly this payload. `horarios` is a free-text field on the vaga (not a
+ * grid) since that's the only place the backend stores any kind of schedule
+ * for an academia.
+ */
+export const academiaVagaStepSchema = z.object({
+  faixaMinima: z.enum(FAIXA_VALUES, { required_error: 'Selecione a faixa mínima' }),
+  especialidades: z
+    .array(z.enum(ESPECIALIDADE_VALUES))
+    .min(1, 'Selecione ao menos uma especialidade desejada'),
+  experienciaMinima: z.coerce
+    .number({ invalid_type_error: 'Informe um número' })
+    .min(0, 'Não pode ser negativo'),
   valorOferecido: z.coerce
     .number({ invalid_type_error: 'Informe um valor' })
     .min(0, 'Não pode ser negativo'),
-  descricaoPerfilProcurado: z
-    .string()
-    .min(20, 'Escreva pelo menos 20 caracteres')
-    .max(600, 'Máximo de 600 caracteres'),
+  horarios: z.string().optional(),
+  descricao: z.string().max(600, 'Máximo de 600 caracteres').optional(),
 })
+export type AcademiaVagaFormData = z.infer<typeof academiaVagaStepSchema>
 
-export const academiaWizardSchema = academiaStep1Schema
-  .merge(academiaStep2Schema)
-  .merge(academiaStep3Schema)
+export const academiaWizardSchema = academiaAccountSchema
+  .merge(academiaProfileSchema)
+  .merge(academiaVagaStepSchema)
 
 export type AcademiaWizardData = z.infer<typeof academiaWizardSchema>
 
 export const academiaStepFields: Record<number, (keyof AcademiaWizardData)[]> = {
-  1: ['nomeFantasia', 'email', 'telefone', 'cidade', 'bairro'],
-  2: ['estrutura', 'horarios'],
-  3: ['titulo', 'faixaMinima', 'especialidades', 'valorOferecido', 'descricaoPerfilProcurado'],
+  1: ['email', 'password', 'nome', 'responsavel', 'tipoEspaco', 'enderecoAproximado', 'cidade', 'bairro'],
+  2: ['estrutura'],
+  3: ['faixaMinima', 'especialidades', 'experienciaMinima', 'valorOferecido', 'horarios', 'descricao'],
   4: [],
 }
 
 export const academiaWizardDefaults: AcademiaWizardData = {
-  nomeFantasia: '',
   email: '',
-  telefone: '',
+  password: '',
+  nome: '',
+  responsavel: '',
+  tipoEspaco: 'PROPRIO',
+  enderecoAproximado: '',
   cidade: '',
   bairro: '',
   estrutura: [],
-  horarios: [],
-  titulo: '',
   faixaMinima: 'BRANCA',
   especialidades: [],
+  experienciaMinima: 0,
   valorOferecido: 0,
-  descricaoPerfilProcurado: '',
+  horarios: '',
+  descricao: '',
 }
-
-export { ESPECIALIDADE_OPTIONS }

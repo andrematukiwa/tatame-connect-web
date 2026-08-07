@@ -3,19 +3,25 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Avatar, Badge, Card, CardHeader, CardTitle, EmptyState, LoadingState, ErrorState } from '@/components/ui'
 import { useAuthStore } from '@/store/authStore'
+import { useMeuPerfil } from '@/hooks/useMeuPerfil'
+import { useAcademiaByUserId } from '@/hooks/useResolvePerfil'
 import { searchAcademias } from '@/api/academia'
 import { searchProfessores } from '@/api/professor'
 import { searchVagas, listMinhasVagas } from '@/api/vaga'
 import { ApiError } from '@/api/client'
+import { FAIXA_LABELS, VAGA_STATUS_LABELS } from '@/lib/enums'
+import type { Vaga } from '@/types'
 
 export function DashboardPage() {
   const usuario = useAuthStore((state) => state.usuario)
   const isAcademia = usuario?.tipo === 'ACADEMIA'
+  const perfilQuery = useMeuPerfil()
+  const primeiroNome = perfilQuery.data?.nome?.split(' ')[0]
 
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-bold">Olá, {usuario?.nome?.split(' ')[0] ?? ''}</h1>
+        <h1 className="text-2xl font-bold">Olá{primeiroNome ? `, ${primeiroNome}` : ''}</h1>
         <p className="text-sm text-text-muted">
           {isAcademia
             ? 'Aqui está um resumo dos professores perto de você e da sua vaga.'
@@ -51,14 +57,15 @@ function ProfessorDashboard() {
         renderItem={(academia) => (
           <Link key={academia.id} to={`/app/perfil/${academia.id}`}>
             <Card interactive className="flex items-center gap-3">
-              <Avatar name={academia.nomeFantasia} src={academia.avatarUrl} />
+              <Avatar name={academia.nome} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{academia.nomeFantasia}</p>
+                <p className="truncate font-semibold">{academia.nome}</p>
                 <p className="truncate text-xs text-text-muted">
-                  {academia.bairro}, {academia.cidade}
+                  {academia.bairro ? `${academia.bairro}, ` : ''}
+                  {academia.cidade}
                 </p>
               </div>
-              {academia.premium && <Badge tone="academia">Premium</Badge>}
+              {academia.verificado && <Badge tone="info">Verificado</Badge>}
             </Card>
           </Link>
         )}
@@ -75,18 +82,28 @@ function ProfessorDashboard() {
         renderItem={(vaga) => (
           <Link key={vaga.id} to={`/app/vagas/${vaga.id}`}>
             <Card interactive>
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold">{vaga.titulo}</p>
-                  <p className="truncate text-xs text-text-muted">{vaga.academiaNome}</p>
-                </div>
-                <Badge tone="professor">R$ {vaga.valorOferecido}</Badge>
-              </div>
+              <VagaResumo vaga={vaga} />
             </Card>
           </Link>
         )}
       />
     </>
+  )
+}
+
+function VagaResumo({ vaga }: { vaga: Vaga }) {
+  const academiaQuery = useAcademiaByUserId(vaga.academiaId)
+
+  return (
+    <div className="flex items-start justify-between gap-2">
+      <div className="min-w-0">
+        <p className="truncate font-semibold">
+          {academiaQuery.data?.nome ?? (academiaQuery.isLoading ? 'Carregando…' : 'Academia')}
+        </p>
+        <p className="truncate text-xs text-text-muted">Faixa mínima {FAIXA_LABELS[vaga.faixaMinima]}</p>
+      </div>
+      <Badge tone="professor">R$ {vaga.valorOferecido}</Badge>
+    </div>
   )
 }
 
@@ -96,7 +113,7 @@ function AcademiaDashboard() {
     queryFn: () => searchProfessores({ page: 0, size: 5 }),
   })
   const minhasVagasQuery = useQuery({
-    queryKey: ['dashboard', 'minhas-vagas'],
+    queryKey: ['minhas-vagas'],
     queryFn: listMinhasVagas,
   })
 
@@ -113,23 +130,23 @@ function AcademiaDashboard() {
         renderItem={(professor) => (
           <Link key={professor.id} to={`/app/perfil/${professor.id}`}>
             <Card interactive className="flex items-center gap-3">
-              <Avatar name={professor.nome} src={professor.avatarUrl} />
+              <Avatar name={professor.nome} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{professor.nome}</p>
                 <p className="truncate text-xs text-text-muted">
-                  Faixa {professor.faixa} · {professor.bairro}, {professor.cidade}
+                  Faixa {FAIXA_LABELS[professor.faixa]} · {professor.bairro ? `${professor.bairro}, ` : ''}
+                  {professor.cidade}
                 </p>
               </div>
-              {professor.premium && <Badge tone="professor">Premium</Badge>}
             </Card>
           </Link>
         )}
       />
 
       <div>
-        <h2 className="mb-3 text-lg font-semibold">Resumo da sua vaga</h2>
+        <h2 className="mb-3 text-lg font-semibold">Resumo das suas vagas</h2>
         {minhasVagasQuery.isLoading && <LoadingState />}
-        {minhasVagasQuery.isError && <ErrorState message="Não foi possível carregar sua vaga." />}
+        {minhasVagasQuery.isError && <ErrorState message="Não foi possível carregar suas vagas." />}
         {minhasVagasQuery.data && minhasVagasQuery.data.length === 0 && (
           <EmptyState
             title="Você ainda não publicou uma vaga"
@@ -141,8 +158,10 @@ function AcademiaDashboard() {
             <Link key={vaga.id} to={`/app/vagas/${vaga.id}`}>
               <Card interactive>
                 <CardHeader>
-                  <CardTitle>{vaga.titulo}</CardTitle>
-                  <Badge tone={vaga.status === 'ABERTA' ? 'success' : 'neutral'}>{vaga.status}</Badge>
+                  <CardTitle>Faixa mínima {FAIXA_LABELS[vaga.faixaMinima]}</CardTitle>
+                  <Badge tone={vaga.status === 'ABERTA' ? 'success' : 'neutral'}>
+                    {VAGA_STATUS_LABELS[vaga.status]}
+                  </Badge>
                 </CardHeader>
                 <p className="text-sm text-text-muted">R$ {vaga.valorOferecido}/mês</p>
               </Card>

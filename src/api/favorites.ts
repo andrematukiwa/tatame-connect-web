@@ -1,14 +1,15 @@
 import { api } from './client'
-import type { Favorito, TipoConta } from '@/types'
+import type { Favorito } from '@/types'
 
+/** GET /favorites returns a plain array — no Page envelope, no denormalized alvo name/tipo. */
 export function listFavoritos() {
-  return api.get<Favorito[]>('/favoritos')
+  return api.get<Favorito[]>('/favorites')
 }
 
-export function adicionarFavorito(alvoId: string, alvoTipo: TipoConta) {
-  return api.post<Favorito>('/favoritos', { alvoId, alvoTipo })
+export function adicionarFavorito(alvoId: string) {
+  return api.post<Favorito>('/favorites', { alvoId })
 }
 
-export function removerFavorito(id: string) {
-  return api.delete<void>(`/favoritos/${id}`)
+export function removerFavorito(alvoId: string) {
+  return api.delete<void>(`/favorites/${alvoId}`)
 }

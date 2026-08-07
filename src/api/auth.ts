@@ -1,35 +1,29 @@
 import { api } from './client'
-import type { TipoConta, Usuario } from '@/types'
+import type { PlanoTipo, TipoConta } from '@/types'
 
 export interface LoginPayload {
   email: string
-  senha: string
+  password: string
 }
 
-export interface LoginResponse {
-  token: string
-  usuario: Usuario
-}
-
-export interface RegistroBasePayload {
-  nome: string
+export interface RegistroPayload {
   email: string
-  senha: string
+  password: string
   tipo: TipoConta
 }
 
+/** Formato real devolvido pelo backend (AuthController): plano, sem objeto `usuario` aninhado. */
+export interface AuthResponse {
+  token: string
+  userId: string
+  tipo: TipoConta
+  plano: PlanoTipo
+}
+
 export function login(payload: LoginPayload) {
-  return api.post<LoginResponse>('/auth/login', payload)
+  return api.post<AuthResponse>('/auth/login', payload)
 }
 
-export function registrar(payload: RegistroBasePayload) {
-  return api.post<LoginResponse>('/auth/registro', payload)
-}
-
-export function me() {
-  return api.get<Usuario>('/auth/me')
-}
-
-export function logoutRequest() {
-  return api.post<void>('/auth/logout')
+export function registrar(payload: RegistroPayload) {
+  return api.post<AuthResponse>('/auth/register', payload)
 }

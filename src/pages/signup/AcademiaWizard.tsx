@@ -5,37 +5,26 @@ import { useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { Button, Card, Input, Select, Textarea, Badge } from '@/components/ui'
 import { ChipMultiSelect } from '@/components/form/ChipMultiSelect'
-import { AvailabilityGrid } from '@/components/form/AvailabilityGrid'
 import { WizardSteps } from '@/components/form/WizardSteps'
+import { ESPECIALIDADE_OPTIONS, ESTRUTURA_OPTIONS, FAIXA_LABELS, FAIXA_OPTIONS, TIPO_ESPACO_OPTIONS } from '@/lib/enums'
 import {
   academiaWizardSchema,
   academiaWizardDefaults,
   academiaStepFields,
-  ESTRUTURA_OPTIONS,
-  ESPECIALIDADE_OPTIONS,
   type AcademiaWizardData,
 } from '@/schemas/academiaWizard'
-import { FAIXA_OPTIONS } from '@/schemas/professorWizard'
+import { registrar } from '@/api/auth'
 import { criarAcademia } from '@/api/academia'
 import { criarVaga } from '@/api/vaga'
+import { ApiError } from '@/api/client'
 import { useAuthStore } from '@/store/authStore'
 
-const STEP_LABELS = ['Dados básicos', 'Estrutura e horários', 'Vaga e perfil procurado', 'Revisão']
-
-const FAIXA_LABELS: Record<(typeof FAIXA_OPTIONS)[number], string> = {
-  BRANCA: 'Branca',
-  AZUL: 'Azul',
-  ROXA: 'Roxa',
-  MARROM: 'Marrom',
-  PRETA: 'Preta',
-  CORAL: 'Coral',
-  VERMELHA: 'Vermelha',
-}
+const STEP_LABELS = ['Conta e dados básicos', 'Estrutura', 'Vaga', 'Revisão']
 
 export function AcademiaWizard() {
   const navigate = useNavigate()
-  const usuario = useAuthStore((state) => state.usuario)
   const [step, setStep] = useState(1)
+  const [serverError, setServerError] = useState<string | null>(null)
 
   const {
     register,
@@ -54,28 +43,54 @@ export function AcademiaWizard() {
 
   const mutation = useMutation({
     mutationFn: async (data: AcademiaWizardData) => {
+      // Só pula o /auth/register se a sessão já autenticada for realmente
+      // desta mesma tentativa de cadastro (mesmo e-mail, mesmo tipo) — ex.:
+      // usuário reenviou o formulário depois de uma falha na criação do
+      // perfil/vaga. Nunca reaproveita uma sessão de outra conta/tipo que
+      // por acaso esteja persistida no localStorage (ex.: login antigo).
+      const sessaoAtual = useAuthStore.getState()
+      const éRetentativaDaMesmaConta =
+        sessaoAtual.isAuthenticated &&
+        sessaoAtual.usuario?.email === data.email &&
+        sessaoAtual.usuario?.tipo === 'ACADEMIA'
+
+      if (!éRetentativaDaMesmaConta) {
+        const auth = await registrar({ email: data.email, password: data.password, tipo: 'ACADEMIA' })
+        useAuthStore.getState().setSession(auth.token, {
+          id: auth.userId,
+          email: data.email,
+          tipo: auth.tipo,
+          plano: auth.plano,
+        })
+      }
+
       const academia = await criarAcademia({
-        nomeFantasia: data.nomeFantasia,
-        email: data.email,
-        telefone: data.telefone,
+        nome: data.nome,
+        responsavel: data.responsavel,
+        tipoEspaco: data.tipoEspaco,
+        estrutura: data.estrutura,
+        enderecoAproximado: data.enderecoAproximado,
         cidade: data.cidade,
         bairro: data.bairro,
-        estrutura: data.estrutura,
-        horarios: data.horarios,
       })
+
       await criarVaga({
-        titulo: data.titulo,
         faixaMinima: data.faixaMinima,
         especialidades: data.especialidades,
+        experienciaMinima: data.experienciaMinima,
         valorOferecido: data.valorOferecido,
         horarios: data.horarios,
-        descricaoPerfilProcurado: data.descricaoPerfilProcurado,
-        cidade: data.cidade,
-        bairro: data.bairro,
+        descricao: data.descricao,
       })
+
       return academia
     },
     onSuccess: () => navigate('/app'),
+    onError: (error) => {
+      setServerError(
+        error instanceof ApiError ? error.message : 'Não foi possível concluir o cadastro. Tente novamente.',
+      )
+    },
   })
 
   async function goNext() {
@@ -92,23 +107,39 @@ export function AcademiaWizard() {
     <Card className="p-6 sm:p-8">
       <div className="mb-2 flex items-center gap-2">
         <Badge tone="academia">Cadastro de Academia</Badge>
-        {usuario && <Badge tone="neutral">{usuario.email}</Badge>}
       </div>
       <WizardSteps steps={STEP_LABELS} current={step} accent="academia" />
 
       <form
-        onSubmit={handleSubmit((data) => mutation.mutate(data))}
+        onSubmit={handleSubmit((data) => {
+          setServerError(null)
+          mutation.mutate(data)
+        })}
         className="flex flex-col gap-5"
       >
         {step === 1 && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Nome da academia"
-              error={errors.nomeFantasia?.message}
-              {...register('nomeFantasia')}
-            />
             <Input label="E-mail" type="email" error={errors.email?.message} {...register('email')} />
-            <Input label="Telefone" error={errors.telefone?.message} {...register('telefone')} />
+            <Input
+              label="Senha"
+              type="password"
+              placeholder="Mínimo de 8 caracteres"
+              error={errors.password?.message}
+              {...register('password')}
+            />
+            <Input label="Nome da academia" error={errors.nome?.message} {...register('nome')} />
+            <Input label="Responsável (opcional)" error={errors.responsavel?.message} {...register('responsavel')} />
+            <Select
+              label="Tipo de espaço"
+              options={TIPO_ESPACO_OPTIONS}
+              error={errors.tipoEspaco?.message}
+              {...register('tipoEspaco')}
+            />
+            <Input
+              label="Endereço aproximado (opcional)"
+              error={errors.enderecoAproximado?.message}
+              {...register('enderecoAproximado')}
+            />
             <Input label="Cidade" error={errors.cidade?.message} {...register('cidade')} />
             <Input label="Bairro" error={errors.bairro?.message} {...register('bairro')} />
           </div>
@@ -123,22 +154,9 @@ export function AcademiaWizard() {
                 <ChipMultiSelect
                   label="Estrutura da academia"
                   options={ESTRUTURA_OPTIONS}
-                  value={field.value}
+                  value={field.value ?? []}
                   onChange={field.onChange}
                   error={errors.estrutura?.message}
-                  accent="academia"
-                />
-              )}
-            />
-            <Controller
-              control={control}
-              name="horarios"
-              render={({ field }) => (
-                <AvailabilityGrid
-                  label="Horários de funcionamento"
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.horarios?.message}
                   accent="academia"
                 />
               )}
@@ -148,15 +166,12 @@ export function AcademiaWizard() {
 
         {step === 3 && (
           <div className="flex flex-col gap-4">
-            <Input
-              label="Título da vaga"
-              placeholder="Ex.: Professor(a) de Jiu-Jitsu — turmas adultas"
-              error={errors.titulo?.message}
-              {...register('titulo')}
-            />
+            <p className="text-sm text-text-muted">
+              Publique já a primeira vaga da sua academia — professores compatíveis serão notificados.
+            </p>
             <Select
               label="Faixa mínima exigida"
-              options={FAIXA_OPTIONS.map((faixa) => ({ value: faixa, label: FAIXA_LABELS[faixa] }))}
+              options={FAIXA_OPTIONS}
               error={errors.faixaMinima?.message}
               {...register('faixaMinima')}
             />
@@ -175,17 +190,30 @@ export function AcademiaWizard() {
               )}
             />
             <Input
+              label="Experiência mínima (anos)"
+              type="number"
+              min={0}
+              error={errors.experienciaMinima?.message}
+              {...register('experienciaMinima')}
+            />
+            <Input
               label="Valor oferecido (R$/mês)"
               type="number"
               min={0}
               error={errors.valorOferecido?.message}
               {...register('valorOferecido')}
             />
+            <Input
+              label="Horários (opcional)"
+              placeholder="Ex.: Seg. a sex., 19h-21h"
+              error={errors.horarios?.message}
+              {...register('horarios')}
+            />
             <Textarea
-              label="Perfil de professor procurado"
+              label="Descrição da vaga (opcional)"
               placeholder="Descreva o perfil ideal para a vaga..."
-              error={errors.descricaoPerfilProcurado?.message}
-              {...register('descricaoPerfilProcurado')}
+              error={errors.descricao?.message}
+              {...register('descricao')}
             />
           </div>
         )}
@@ -193,21 +221,25 @@ export function AcademiaWizard() {
         {step === 4 && (
           <div className="flex flex-col gap-4 text-sm">
             <h2 className="text-base font-semibold">Revise seus dados</h2>
-            <ReviewRow label="Academia" value={values.nomeFantasia} />
             <ReviewRow label="E-mail" value={values.email} />
-            <ReviewRow label="Telefone" value={values.telefone} />
-            <ReviewRow label="Cidade / Bairro" value={`${values.cidade} / ${values.bairro}`} />
-            <ReviewRow label="Estrutura" value={values.estrutura.join(', ') || '—'} />
-            <ReviewRow
-              label="Horários"
-              value={values.horarios.length ? `${values.horarios.length} horário(s) selecionado(s)` : '—'}
-            />
-            <ReviewRow label="Título da vaga" value={values.titulo} />
-            <ReviewRow label="Faixa mínima" value={FAIXA_LABELS[values.faixaMinima]} />
+            <ReviewRow label="Academia" value={values.nome} />
+            <ReviewRow label="Responsável" value={values.responsavel || '—'} />
+            <ReviewRow label="Tipo de espaço" value={TIPO_ESPACO_OPTIONS.find((o) => o.value === values.tipoEspaco)?.label ?? values.tipoEspaco} />
+            <ReviewRow label="Cidade / Bairro" value={`${values.cidade} / ${values.bairro || '—'}`} />
+            <ReviewRow label="Estrutura" value={values.estrutura?.length ? `${values.estrutura.length} item(ns)` : '—'} />
+            <ReviewRow label="Faixa mínima da vaga" value={FAIXA_LABELS[values.faixaMinima]} />
             <ReviewRow label="Especialidades desejadas" value={values.especialidades.join(', ') || '—'} />
+            <ReviewRow label="Experiência mínima" value={`${values.experienciaMinima} ano(s)`} />
             <ReviewRow label="Valor oferecido" value={`R$ ${values.valorOferecido}/mês`} />
-            <ReviewRow label="Perfil procurado" value={values.descricaoPerfilProcurado} />
+            <ReviewRow label="Horários" value={values.horarios || '—'} />
+            <ReviewRow label="Descrição" value={values.descricao || '—'} />
           </div>
+        )}
+
+        {serverError && (
+          <p className="rounded-lg border border-academia/30 bg-academia/10 px-3 py-2 text-sm text-academia">
+            {serverError}
+          </p>
         )}
 
         <div className="mt-4 flex items-center justify-between">
@@ -227,7 +259,7 @@ export function AcademiaWizard() {
             </Button>
           ) : (
             <Button type="submit" context="academia" isLoading={mutation.isPending}>
-              Criar perfil de academia
+              Criar academia e publicar vaga
             </Button>
           )}
         </div>

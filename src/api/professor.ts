@@ -1,47 +1,47 @@
 import { api } from './client'
-import type { PageResponse, ProfessorPerfil } from '@/types'
+import type { Disponibilidade, Especialidade, Faixa, PageResponse, ProfessorPerfil } from '@/types'
 
 export interface ProfessorSearchParams {
   [key: string]: string | number | boolean | undefined
   cidade?: string
-  faixa?: string
-  especialidade?: string
+  faixaMinima?: Faixa
+  especialidade?: Especialidade
   valorMin?: number
   valorMax?: number
-  distanciaKm?: number
   page?: number
   size?: number
 }
 
-export type ProfessorCreatePayload = Omit<
-  ProfessorPerfil,
-  'id' | 'usuarioId' | 'verificado' | 'premium' | 'certificados'
->
+/** Matches ProfessorProfileRequestDto exactly (POST /professores, PUT /professores/me). */
+export interface ProfessorProfilePayload {
+  nome: string
+  faixa: Faixa
+  equipe?: string
+  anosExperiencia: number
+  especialidades: Especialidade[]
+  disponibilidade?: Disponibilidade[]
+  valorPretendido: number
+  bio?: string
+  cidade: string
+  bairro?: string
+}
 
 export function searchProfessores(params: ProfessorSearchParams) {
-  return api.get<PageResponse<ProfessorPerfil>>('/professor/search', { query: params })
+  return api.get<PageResponse<ProfessorPerfil>>('/professores', { query: params })
 }
 
 export function getProfessor(id: string) {
-  return api.get<ProfessorPerfil>(`/professor/${id}`)
+  return api.get<ProfessorPerfil>(`/professores/${id}`)
 }
 
 export function getMeuPerfilProfessor() {
-  return api.get<ProfessorPerfil>('/professor/me')
+  return api.get<ProfessorPerfil>('/professores/me')
 }
 
-export function criarProfessor(payload: ProfessorCreatePayload) {
-  return api.post<ProfessorPerfil>('/professor', payload)
+export function criarProfessor(payload: ProfessorProfilePayload) {
+  return api.post<ProfessorPerfil>('/professores', payload)
 }
 
-export function atualizarProfessor(id: string, payload: Partial<ProfessorCreatePayload>) {
-  return api.patch<ProfessorPerfil>(`/professor/${id}`, payload)
-}
-
-export function enviarCertificado(professorId: string, arquivo: File) {
-  const formData = new FormData()
-  formData.append('arquivo', arquivo)
-  return api.post<ProfessorPerfil>(`/professor/${professorId}/certificados`, formData, {
-    isFormData: true,
-  })
+export function atualizarProfessor(payload: ProfessorProfilePayload) {
+  return api.put<ProfessorPerfil>('/professores/me', payload)
 }

@@ -1,32 +1,11 @@
 import { api } from './client'
-import type { Plano, PlanoTipo } from '@/types'
+import type { Assinatura, PlanoTipo } from '@/types'
 
-export function listPlanos() {
-  return api.get<Plano[]>('/planos')
-}
-
-export interface CheckoutPayload {
-  planoId: PlanoTipo
-  metodoPagamento: 'CARTAO' | 'PIX' | 'BOLETO'
-  cartao?: {
-    numero: string
-    nome: string
-    validade: string
-    cvv: string
-  }
-}
-
-export interface CheckoutResponse {
-  id: string
-  status: 'APROVADO' | 'PENDENTE' | 'RECUSADO'
-  plano: Plano
-}
-
-/** Mocked checkout — no real payment gateway is wired up yet. */
-export function checkout(payload: CheckoutPayload) {
-  return api.post<CheckoutResponse>('/assinaturas/checkout', payload)
+/** Matches CheckoutRequestDto exactly — no payment method/card fields on the backend (simulated checkout). */
+export function checkout(plano: PlanoTipo) {
+  return api.post<Assinatura>('/subscriptions/checkout', { plano })
 }
 
 export function getAssinaturaAtual() {
-  return api.get<CheckoutResponse | null>('/assinaturas/atual')
+  return api.get<Assinatura>('/subscriptions/me')
 }

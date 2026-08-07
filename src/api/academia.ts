@@ -1,35 +1,40 @@
 import { api } from './client'
-import type { AcademiaPerfil, PageResponse } from '@/types'
+import type { AcademiaPerfil, Estrutura, PageResponse, TipoEspaco } from '@/types'
 
 export interface AcademiaSearchParams {
   [key: string]: string | number | boolean | undefined
   cidade?: string
-  distanciaKm?: number
   page?: number
   size?: number
 }
 
-export type AcademiaCreatePayload = Omit<
-  AcademiaPerfil,
-  'id' | 'usuarioId' | 'verificado' | 'premium'
->
+/** Matches AcademiaProfileRequestDto exactly (POST /academias, PUT /academias/me). */
+export interface AcademiaProfilePayload {
+  nome: string
+  responsavel?: string
+  tipoEspaco: TipoEspaco
+  estrutura?: Estrutura[]
+  enderecoAproximado?: string
+  cidade: string
+  bairro?: string
+}
 
 export function searchAcademias(params: AcademiaSearchParams) {
-  return api.get<PageResponse<AcademiaPerfil>>('/academia/search', { query: params })
+  return api.get<PageResponse<AcademiaPerfil>>('/academias', { query: params })
 }
 
 export function getAcademia(id: string) {
-  return api.get<AcademiaPerfil>(`/academia/${id}`)
+  return api.get<AcademiaPerfil>(`/academias/${id}`)
 }
 
 export function getMeuPerfilAcademia() {
-  return api.get<AcademiaPerfil>('/academia/me')
+  return api.get<AcademiaPerfil>('/academias/me')
 }
 
-export function criarAcademia(payload: AcademiaCreatePayload) {
-  return api.post<AcademiaPerfil>('/academia', payload)
+export function criarAcademia(payload: AcademiaProfilePayload) {
+  return api.post<AcademiaPerfil>('/academias', payload)
 }
 
-export function atualizarAcademia(id: string, payload: Partial<AcademiaCreatePayload>) {
-  return api.patch<AcademiaPerfil>(`/academia/${id}`, payload)
+export function atualizarAcademia(payload: AcademiaProfilePayload) {
+  return api.put<AcademiaPerfil>('/academias/me', payload)
 }

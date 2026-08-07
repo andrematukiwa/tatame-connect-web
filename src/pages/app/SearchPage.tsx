@@ -7,24 +7,23 @@ import { useAuthStore } from '@/store/authStore'
 import { searchAcademias } from '@/api/academia'
 import { searchProfessores } from '@/api/professor'
 import { ApiError } from '@/api/client'
-import { FAIXA_OPTIONS, ESPECIALIDADE_OPTIONS } from '@/schemas/professorWizard'
+import { ESPECIALIDADE_OPTIONS, FAIXA_LABELS, FAIXA_OPTIONS } from '@/lib/enums'
+import type { Especialidade, Faixa } from '@/types'
 
 interface Filters {
   cidade: string
-  faixa: string
-  especialidade: string
+  faixaMinima: Faixa | ''
+  especialidade: Especialidade | ''
   valorMin: string
   valorMax: string
-  distanciaKm: string
 }
 
 const emptyFilters: Filters = {
   cidade: '',
-  faixa: '',
+  faixaMinima: '',
   especialidade: '',
   valorMin: '',
   valorMax: '',
-  distanciaKm: '',
 }
 
 export function SearchPage() {
@@ -39,22 +38,17 @@ export function SearchPage() {
     queryFn: () =>
       searchProfessores({
         cidade: filters.cidade || undefined,
-        faixa: filters.faixa || undefined,
+        faixaMinima: filters.faixaMinima || undefined,
         especialidade: filters.especialidade || undefined,
         valorMin: filters.valorMin ? Number(filters.valorMin) : undefined,
         valorMax: filters.valorMax ? Number(filters.valorMax) : undefined,
-        distanciaKm: filters.distanciaKm ? Number(filters.distanciaKm) : undefined,
       }),
     enabled: searchingProfessores,
   })
 
   const academiasQuery = useQuery({
-    queryKey: ['buscar', 'academias', filters],
-    queryFn: () =>
-      searchAcademias({
-        cidade: filters.cidade || undefined,
-        distanciaKm: filters.distanciaKm ? Number(filters.distanciaKm) : undefined,
-      }),
+    queryKey: ['buscar', 'academias', filters.cidade],
+    queryFn: () => searchAcademias({ cidade: filters.cidade || undefined }),
     enabled: !searchingProfessores,
   })
 
@@ -85,18 +79,18 @@ export function SearchPage() {
             {searchingProfessores && (
               <>
                 <Select
-                  label="Faixa"
+                  label="Faixa mínima"
                   placeholder="Qualquer faixa"
-                  value={filters.faixa}
-                  onChange={(event) => updateFilter('faixa', event.target.value)}
-                  options={FAIXA_OPTIONS.map((faixa) => ({ value: faixa, label: faixa }))}
+                  value={filters.faixaMinima}
+                  onChange={(event) => updateFilter('faixaMinima', event.target.value as Faixa | '')}
+                  options={FAIXA_OPTIONS}
                 />
                 <Select
                   label="Especialidade"
                   placeholder="Qualquer especialidade"
                   value={filters.especialidade}
-                  onChange={(event) => updateFilter('especialidade', event.target.value)}
-                  options={ESPECIALIDADE_OPTIONS.map((item) => ({ value: item, label: item }))}
+                  onChange={(event) => updateFilter('especialidade', event.target.value as Especialidade | '')}
+                  options={ESPECIALIDADE_OPTIONS}
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <Input
@@ -114,12 +108,6 @@ export function SearchPage() {
                 </div>
               </>
             )}
-            <Input
-              label="Distância (km)"
-              type="number"
-              value={filters.distanciaKm}
-              onChange={(event) => updateFilter('distanciaKm', event.target.value)}
-            />
           </div>
         </Card>
       </aside>
@@ -151,15 +139,15 @@ export function SearchPage() {
             professores.map((professor) => (
               <Link key={professor.id} to={`/app/perfil/${professor.id}`}>
                 <Card interactive accent={accent} className="flex items-center gap-3">
-                  <Avatar name={professor.nome} src={professor.avatarUrl} />
+                  <Avatar name={professor.nome} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{professor.nome}</p>
                     <p className="truncate text-xs text-text-muted">
-                      Faixa {professor.faixa} · {professor.bairro}, {professor.cidade}
+                      Faixa {FAIXA_LABELS[professor.faixa]} · {professor.bairro ? `${professor.bairro}, ` : ''}
+                      {professor.cidade}
                     </p>
                     <p className="text-xs text-text-faint">R$ {professor.valorPretendido}/mês</p>
                   </div>
-                  {professor.premium && <Badge tone="professor">Premium</Badge>}
                 </Card>
               </Link>
             ))}
@@ -168,14 +156,15 @@ export function SearchPage() {
             academias.map((academia) => (
               <Link key={academia.id} to={`/app/perfil/${academia.id}`}>
                 <Card interactive accent={accent} className="flex items-center gap-3">
-                  <Avatar name={academia.nomeFantasia} src={academia.avatarUrl} />
+                  <Avatar name={academia.nome} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{academia.nomeFantasia}</p>
+                    <p className="truncate font-semibold">{academia.nome}</p>
                     <p className="truncate text-xs text-text-muted">
-                      {academia.bairro}, {academia.cidade}
+                      {academia.bairro ? `${academia.bairro}, ` : ''}
+                      {academia.cidade}
                     </p>
                   </div>
-                  {academia.premium && <Badge tone="academia">Premium</Badge>}
+                  {academia.verificado && <Badge tone="info">Verificado</Badge>}
                 </Card>
               </Link>
             ))}
