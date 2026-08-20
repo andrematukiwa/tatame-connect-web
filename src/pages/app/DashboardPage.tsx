@@ -10,6 +10,9 @@ import { searchProfessores } from '@/api/professor'
 import { searchVagas, listMinhasVagas } from '@/api/vaga'
 import { ApiError } from '@/api/client'
 import { FAIXA_LABELS, VAGA_STATUS_LABELS } from '@/lib/enums'
+import { UpsellCard } from '@/components/dashboard/UpsellCard'
+import { NotificationFeedMini } from '@/components/dashboard/NotificationFeedMini'
+import { VagaSummaryCard } from '@/components/dashboard/VagaSummaryCard'
 import type { Vaga } from '@/types'
 
 export function DashboardPage() {
@@ -17,10 +20,11 @@ export function DashboardPage() {
   const isAcademia = usuario?.tipo === 'ACADEMIA'
   const perfilQuery = useMeuPerfil()
   const primeiroNome = perfilQuery.data?.nome?.split(' ')[0]
+  const isPremium = usuario?.plano === 'PREMIUM_PROFESSOR' || usuario?.plano === 'PREMIUM_ACADEMIA'
 
   return (
-    <div className="flex flex-col gap-8">
-      <div>
+    <div>
+      <div className="mb-8">
         <h1 className="text-2xl font-bold">Olá{primeiroNome ? `, ${primeiroNome}` : ''}</h1>
         <p className="text-sm text-text-muted">
           {isAcademia
@@ -29,7 +33,17 @@ export function DashboardPage() {
         </p>
       </div>
 
-      {isAcademia ? <AcademiaDashboard /> : <ProfessorDashboard />}
+      {/* Spec section B: 2fr/1fr grid at >=1024px — main column (summary + card grids + lists) next
+          to a sidebar column (Premium upsell + recent notifications). Below lg, sidebar content just
+          stacks after the main column so nothing is lost, only reordered. */}
+      <div className="lg:grid lg:grid-cols-[2fr_1fr] lg:items-start lg:gap-7">
+        <div className="flex flex-col gap-8">{isAcademia ? <AcademiaDashboard /> : <ProfessorDashboard />}</div>
+
+        <div className="mt-8 flex flex-col gap-6 lg:mt-0">
+          {!isPremium && <UpsellCard tipo={usuario?.tipo} />}
+          <NotificationFeedMini />
+        </div>
+      </div>
     </div>
   )
 }
@@ -117,8 +131,12 @@ function AcademiaDashboard() {
     queryFn: listMinhasVagas,
   })
 
+  const vagaAtiva = minhasVagasQuery.data?.find((vaga) => vaga.status === 'ABERTA')
+
   return (
     <>
+      {vagaAtiva && <VagaSummaryCard vaga={vagaAtiva} />}
+
       <Section
         title="Professores próximos"
         viewAllTo="/app/buscar"
@@ -153,7 +171,7 @@ function AcademiaDashboard() {
             description="Publique uma vaga para começar a receber candidaturas de professores."
           />
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
           {minhasVagasQuery.data?.map((vaga) => (
             <Link key={vaga.id} to={`/app/vagas/${vaga.id}`}>
               <Card interactive>
@@ -211,7 +229,9 @@ function Section<T>({
       )}
       {!isLoading && !isError && items.length === 0 && <EmptyState title={empty} />}
 
-      <div className="grid gap-3 sm:grid-cols-2">{items.map(renderItem)}</div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
+        {items.map(renderItem)}
+      </div>
     </div>
   )
 }

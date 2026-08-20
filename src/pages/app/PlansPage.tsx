@@ -44,7 +44,7 @@ export function PlansPage() {
   }
 
   return (
-    <div>
+    <div className="mx-auto max-w-[1100px]">
       <h1 className="mb-2 text-xl font-bold">Planos</h1>
       <p className="mb-6 text-sm text-text-muted">
         Escolha o plano ideal para o seu perfil de {usuario?.tipo === 'ACADEMIA' ? 'academia' : 'professor'}.

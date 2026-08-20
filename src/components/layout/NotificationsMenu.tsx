@@ -34,6 +34,9 @@ export function NotificationsMenu() {
 
   const notificacoes = notificacoesQuery.data?.content ?? []
   const naoLidas = notificacoes.filter((n) => !n.lida).length
+  // Spec section G: the dropdown is a quick check — "últimas 5-6" — full history lives on
+  // /app/notificacoes (linked below), not stuffed into this popover.
+  const preview = notificacoes.slice(0, 6)
 
   return (
     <div className="relative" ref={containerRef}>
@@ -64,7 +67,7 @@ export function NotificationsMenu() {
               <p className="px-2 py-4 text-center text-sm text-text-muted">Nenhuma notificação por aqui.</p>
             )}
             <ul className="flex max-h-80 flex-col gap-1 overflow-y-auto">
-              {notificacoes.map((notificacao) => {
+              {preview.map((notificacao) => {
                 const { titulo, corpo } = NOTIFICATION_LABELS[notificacao.tipo]
                 const link = notificationLinkFor(notificacao.tipo, notificacao.payload)
                 const content = (
@@ -106,6 +109,13 @@ export function NotificationsMenu() {
                 )
               })}
             </ul>
+            <Link
+              to="/app/notificacoes"
+              onClick={() => setOpen(false)}
+              className="mt-1 block rounded-lg border-t border-border px-2 pt-2 pb-1 text-center text-sm font-semibold text-professor hover:bg-surface-2"
+            >
+              Ver todas
+            </Link>
           </div>
         </>
       )}

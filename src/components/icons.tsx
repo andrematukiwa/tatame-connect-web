@@ -103,3 +103,20 @@ export const LockIcon = (props: IconProps) =>
     </>,
     props,
   )
+
+export const MapPinIcon = (props: IconProps) =>
+  base(
+    <>
+      <path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11Z" />
+      <circle cx="12" cy="10" r="2.2" />
+    </>,
+    props,
+  )
+
+export const MenuIcon = (props: IconProps) => base(<path d="M4 6h16M4 12h16M4 18h16" />, props)
+
+export const StarIcon = (props: IconProps) =>
+  base(
+    <path d="m12 3.5 2.6 5.5 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6-4.4-4.1 6-.7 2.6-5.5Z" />,
+    props,
+  )

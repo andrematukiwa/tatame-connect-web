@@ -3,6 +3,16 @@ import type { Config } from 'tailwindcss'
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
+    screens: {
+      sm: '640px',
+      md: '768px',
+      lg: '1024px',
+      // Desktop UX spec distinguishes 1024-1439 from >=1440 (wider grids,
+      // full-width filter/map panes). Default Tailwind `xl` (1280px) isn't
+      // used anywhere in this codebase yet, so it's safe to repurpose here.
+      xl: '1440px',
+      '2xl': '1536px',
+    },
     extend: {
       colors: {
         bg: 'var(--bg)',

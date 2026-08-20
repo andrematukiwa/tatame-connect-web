@@ -1,31 +1,11 @@
-import type { ComponentType } from 'react'
 import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/cn'
 import { useAuthStore } from '@/store/authStore'
-import {
-  BriefcaseIcon,
-  HeartIcon,
-  HomeIcon,
-  MessageIcon,
-  SearchIcon,
-} from '@/components/icons'
-
-interface Tab {
-  to: string
-  label: string
-  icon: ComponentType<{ className?: string }>
-}
+import { getNavItems } from './navItems'
 
 export function BottomTabBar() {
   const tipo = useAuthStore((state) => state.usuario?.tipo)
-
-  const tabs: Tab[] = [
-    { to: '/app', label: 'Início', icon: HomeIcon },
-    { to: '/app/buscar', label: tipo === 'ACADEMIA' ? 'Buscar' : 'Buscar', icon: SearchIcon },
-    { to: '/app/vagas', label: tipo === 'ACADEMIA' ? 'Minhas vagas' : 'Vagas', icon: BriefcaseIcon },
-    { to: '/app/mensagens', label: 'Mensagens', icon: MessageIcon },
-    { to: '/app/favoritos', label: 'Favoritos', icon: HeartIcon },
-  ]
+  const tabs = getNavItems(tipo)
 
   return (
     <nav

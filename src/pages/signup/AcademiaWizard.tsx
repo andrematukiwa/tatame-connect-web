@@ -6,6 +6,8 @@ import { useMutation } from '@tanstack/react-query'
 import { Button, Card, Input, Select, Textarea, Badge } from '@/components/ui'
 import { ChipMultiSelect } from '@/components/form/ChipMultiSelect'
 import { WizardSteps } from '@/components/form/WizardSteps'
+import { LivePreviewCard } from '@/components/form/LivePreviewCard'
+import { AcademiaProfilePreview, VagaPreview } from '@/components/form/previewContents'
 import { ESPECIALIDADE_OPTIONS, ESTRUTURA_OPTIONS, FAIXA_LABELS, FAIXA_OPTIONS, TIPO_ESPACO_OPTIONS } from '@/lib/enums'
 import {
   academiaWizardSchema,
@@ -104,20 +106,25 @@ export function AcademiaWizard() {
   }
 
   return (
-    <Card className="p-6 sm:p-8">
-      <div className="mb-2 flex items-center gap-2">
-        <Badge tone="academia">Cadastro de Academia</Badge>
+    <div>
+      {/* Spec section C: same sticky stepper + split form/preview skeleton as the professor wizard. */}
+      <div className="mb-6 lg:sticky lg:top-0 lg:z-10 lg:bg-bg lg:pb-4">
+        <div className="mb-2 flex items-center gap-2">
+          <Badge tone="academia">Cadastro de Academia</Badge>
+        </div>
+        <WizardSteps steps={STEP_LABELS} current={step} accent="academia" />
       </div>
-      <WizardSteps steps={STEP_LABELS} current={step} accent="academia" />
 
-      <form
-        onSubmit={handleSubmit((data) => {
-          setServerError(null)
-          mutation.mutate(data)
-        })}
-        className="flex flex-col gap-5"
-      >
-        {step === 1 && (
+      <div className="grid gap-6 lg:grid-cols-[3fr_2fr] lg:items-start">
+        <Card className="order-2 p-6 sm:p-8 lg:order-1">
+          <form
+            onSubmit={handleSubmit((data) => {
+              setServerError(null)
+              mutation.mutate(data)
+            })}
+            className="flex flex-col gap-5"
+          >
+            {step === 1 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="E-mail" type="email" error={errors.email?.message} {...register('email')} />
             <Input
@@ -263,8 +270,29 @@ export function AcademiaWizard() {
             </Button>
           )}
         </div>
-      </form>
-    </Card>
+          </form>
+        </Card>
+
+        <div className="order-1 lg:order-2">
+          <LivePreviewCard title="Prévia da academia" accent="academia">
+            <AcademiaProfilePreview
+              nome={values.nome}
+              tipoEspaco={values.tipoEspaco}
+              cidade={values.cidade}
+              bairro={values.bairro}
+              estrutura={values.estrutura}
+            />
+            <VagaPreview
+              faixaMinima={values.faixaMinima}
+              especialidades={values.especialidades}
+              experienciaMinima={values.experienciaMinima}
+              valorOferecido={values.valorOferecido}
+              horarios={values.horarios}
+            />
+          </LivePreviewCard>
+        </div>
+      </div>
+    </div>
   )
 }
 

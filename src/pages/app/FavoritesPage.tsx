@@ -36,7 +36,7 @@ export function FavoritesPage() {
         />
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
         {favoritosQuery.data?.map((favorito) => {
           const perfil = resolve(favorito.alvoId)
           const nome = perfil?.nome ?? (resolvendoPerfis ? 'Carregando…' : 'Usuário')

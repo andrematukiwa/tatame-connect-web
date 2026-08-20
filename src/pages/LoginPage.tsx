@@ -46,7 +46,7 @@ export function LoginPage() {
   })
 
   return (
-    <Card className="p-6 sm:p-8">
+    <Card className="mx-auto max-w-xl p-6 sm:p-8">
       <h1 className="mb-1 text-xl font-bold">Entrar</h1>
       <p className="mb-6 text-sm text-text-muted">Acesse sua conta Tatame Connect.</p>
 

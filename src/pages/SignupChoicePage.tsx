@@ -3,7 +3,7 @@ import { Card } from '@/components/ui'
 
 export function SignupChoicePage() {
   return (
-    <div>
+    <div className="mx-auto max-w-[920px]">
       <h1 className="mb-1 text-center text-xl font-bold">Quem é você?</h1>
       <p className="mb-8 text-center text-sm text-text-muted">
         Escolha o tipo de perfil da sua conta. Não é possível alternar entre os dois depois.

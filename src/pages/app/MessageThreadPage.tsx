@@ -48,9 +48,13 @@ export function MessageThreadPage() {
   const mensagens = mensagensQuery.data?.content ?? []
 
   return (
-    <div className="flex h-[70vh] flex-col">
+    // Below lg this is a full standalone screen (fixed 70vh, back arrow to the list). At lg+ it
+    // lives inside MessagesLayout's right column, which is always shown next to the persistent
+    // conversation list — so it just fills that column's height and drops the back arrow (there's
+    // nowhere to "go back" to, the list is already on screen).
+    <div className="flex h-[70vh] flex-col lg:h-full">
       <div className="mb-3 flex items-center gap-3 border-b border-border pb-3">
-        <Link to="/app/mensagens" className="text-sm text-text-muted">
+        <Link to="/app/mensagens" className="text-sm text-text-muted lg:hidden">
           ←
         </Link>
         <Avatar name={outroNome} size="sm" />
