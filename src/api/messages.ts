@@ -11,9 +11,18 @@ export function iniciarConversa(participanteBId: string) {
   return api.post<Conversa>('/conversations', { participanteBId })
 }
 
-/** GET /conversations/{id}/messages is paginated (Page<MessageResponseDto>). */
-export function listMensagens(conversationId: string) {
-  return api.get<PageResponse<Mensagem>>(`/conversations/${conversationId}/messages`)
+/** Most recent messages shown in a thread. */
+export const MENSAGENS_PAGE_SIZE = 100
+
+/**
+ * GET /conversations/{id}/messages is paginated (Page<MessageResponseDto>) and sorted
+ * newest first, so page 0 always holds the latest messages. Returned newest first:
+ * reverse before rendering.
+ */
+export function listMensagens(conversationId: string, page = 0) {
+  return api.get<PageResponse<Mensagem>>(`/conversations/${conversationId}/messages`, {
+    query: { page, size: MENSAGENS_PAGE_SIZE },
+  })
 }
 
 export function enviarMensagem(conversationId: string, corpo: string) {

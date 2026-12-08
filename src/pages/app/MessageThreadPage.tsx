@@ -45,7 +45,8 @@ export function MessageThreadPage() {
 
   const outroId = conversa.participanteAId === usuario?.id ? conversa.participanteBId : conversa.participanteAId
   const outroNome = resolve(outroId)?.nome ?? 'Usuário'
-  const mensagens = mensagensQuery.data?.content ?? []
+  // The API returns newest first; the thread reads oldest → newest.
+  const mensagens = [...(mensagensQuery.data?.content ?? [])].reverse()
 
   return (
     // Below lg this is a full standalone screen (fixed 70vh, back arrow to the list). At lg+ it
