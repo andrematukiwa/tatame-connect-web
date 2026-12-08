@@ -29,15 +29,43 @@ export class AuthService {
   }
 
   getToken(): string | null {
+    if (this.sessionExpired()) {
+      return null;
+    }
     return this.currentUser()?.token ?? null;
   }
 
   isAuthenticated(): boolean {
-    return this.currentUser() !== null;
+    return this.currentUser() !== null && !this.sessionExpired();
+  }
+
+  /**
+   * True when the stored token is past its `exp`. Read-only on purpose (it can run inside
+   * templates, where writing signals is not allowed); authGuard clears the stale session.
+   */
+  sessionExpired(): boolean {
+    const token = this.currentUser()?.token;
+    if (!token) {
+      return false;
+    }
+    const expiresAt = readTokenExpiration(token);
+    return expiresAt !== null && Date.now() >= expiresAt;
   }
 
   hasRole(role: RoleEnum): boolean {
     return this.currentUser()?.role === role;
+  }
+}
+
+/** Reads the JWT `exp` claim (seconds) as epoch milliseconds; null if the token can't be decoded. */
+function readTokenExpiration(token: string): number | null {
+  try {
+    const payload = token.split('.')[1];
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    const exp = (JSON.parse(json) as { exp?: unknown }).exp;
+    return typeof exp === 'number' ? exp * 1000 : null;
+  } catch {
+    return null;
   }
 }
 
