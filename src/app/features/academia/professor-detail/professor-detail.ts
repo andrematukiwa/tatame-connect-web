@@ -1,7 +1,7 @@
 import { TitleCasePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Navbar } from '../../../shared/navbar/navbar';
+import { PageHeader } from '../../../shared/ui/page-header';
 import { ProfessorService } from '../../../core/services/professor.service';
 import {
   DIA_SEMANA_LABELS,
@@ -13,7 +13,7 @@ import {
 
 @Component({
   selector: 'app-professor-detail',
-  imports: [RouterLink, Navbar, TitleCasePipe],
+  imports: [RouterLink, PageHeader, TitleCasePipe],
   templateUrl: './professor-detail.html',
   styleUrl: './professor-detail.scss'
 })

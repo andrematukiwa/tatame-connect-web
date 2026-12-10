@@ -1,14 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Navbar } from '../../../shared/navbar/navbar';
+import { PageHeader } from '../../../shared/ui/page-header';
 import { AcademiaService } from '../../../core/services/academia.service';
 import { extractErrorMessage } from '../../../core/utils/api-error';
 import { AcademiaResponse, TIPO_ESPACO_LABELS, TipoEspacoEnum } from '../../../core/models/academia.models';
 
 @Component({
   selector: 'app-academia-profile-edit',
-  imports: [ReactiveFormsModule, Navbar],
+  imports: [ReactiveFormsModule, PageHeader],
   templateUrl: './profile-edit.html',
   styleUrl: './profile-edit.scss'
 })

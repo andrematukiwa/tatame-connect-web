@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Navbar } from '../../../shared/navbar/navbar';
+import { PageHeader } from '../../../shared/ui/page-header';
 import { ProfessorService } from '../../../core/services/professor.service';
 import { extractErrorMessage } from '../../../core/utils/api-error';
 import {
@@ -20,7 +20,7 @@ import {
 
 @Component({
   selector: 'app-professor-profile-edit',
-  imports: [ReactiveFormsModule, Navbar],
+  imports: [ReactiveFormsModule, PageHeader],
   templateUrl: './profile-edit.html',
   styleUrl: './profile-edit.scss'
 })

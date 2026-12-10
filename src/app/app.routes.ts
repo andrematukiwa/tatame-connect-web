@@ -4,6 +4,7 @@ import { authGuard } from './core/guards/auth.guard';
 export const routes: Routes = [
   {
     path: '',
+    pathMatch: 'full',
     loadComponent: () => import('./features/home/home').then((m) => m.Home)
   },
   {
@@ -24,30 +25,42 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/signup-academia/signup-academia').then((m) => m.SignupAcademia)
   },
   {
-    path: 'academia/dashboard',
-    loadComponent: () => import('./features/academia/dashboard/dashboard').then((m) => m.AcademiaDashboard),
+    // Moldura das telas logadas. Os caminhos e os guards de cada tela continuam os mesmos.
+    path: '',
+    loadComponent: () => import('./shared/layout/app-shell').then((m) => m.AppShell),
     canActivate: [authGuard],
-    data: { role: 'ACADEMIA' }
-  },
-  {
-    path: 'academia/professores/:id',
-    loadComponent: () =>
-      import('./features/academia/professor-detail/professor-detail').then((m) => m.ProfessorDetail),
-    canActivate: [authGuard],
-    data: { role: 'ACADEMIA' }
-  },
-  {
-    path: 'academia/perfil',
-    loadComponent: () =>
-      import('./features/academia/profile-edit/profile-edit').then((m) => m.AcademiaProfileEdit),
-    canActivate: [authGuard],
-    data: { role: 'ACADEMIA' }
-  },
-  {
-    path: 'professor/perfil',
-    loadComponent: () => import('./features/professor/profile-edit/profile-edit').then((m) => m.ProfileEdit),
-    canActivate: [authGuard],
-    data: { role: 'PROFESSOR' }
+    children: [
+      {
+        path: 'academia/dashboard',
+        loadComponent: () => import('./features/academia/dashboard/dashboard').then((m) => m.AcademiaDashboard),
+        canActivate: [authGuard],
+        data: { role: 'ACADEMIA' }
+      },
+      {
+        path: 'academia/professores/:id',
+        loadComponent: () =>
+          import('./features/academia/professor-detail/professor-detail').then((m) => m.ProfessorDetail),
+        canActivate: [authGuard],
+        data: { role: 'ACADEMIA' }
+      },
+      {
+        path: 'academia/perfil',
+        loadComponent: () =>
+          import('./features/academia/profile-edit/profile-edit').then((m) => m.AcademiaProfileEdit),
+        canActivate: [authGuard],
+        data: { role: 'ACADEMIA' }
+      },
+      {
+        path: 'professor/perfil',
+        loadComponent: () => import('./features/professor/profile-edit/profile-edit').then((m) => m.ProfileEdit),
+        canActivate: [authGuard],
+        data: { role: 'PROFESSOR' }
+      },
+      {
+        path: 'conta',
+        loadComponent: () => import('./features/conta/conta').then((m) => m.Conta)
+      }
+    ]
   },
   {
     path: '**',
