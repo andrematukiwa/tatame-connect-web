@@ -56,6 +56,17 @@ npm run build
 
 Os arquivos saem em `dist/tatame-connect-web/browser`, que é a pasta publicada pela Vercel.
 
+## Esteira (CI/CD)
+
+- **CI** (`.github/workflows/ci.yml`): em todo pull request e push na `master`, roda os testes em Chrome headless e o build de produção.
+- **Deploy**: feito pela integração da Vercel com o GitHub. Cada pull request ganha uma URL de preview e a `master` vai para o ambiente principal.
+
+### Configurar a Vercel (uma vez)
+
+1. Na Vercel, **Add New > Project** e importe este repositório. O `vercel.json` já traz o comando de build e a pasta publicada.
+2. Em **Settings > Environment Variables**, crie `API_URL` com a URL da API de teste (ex.: `https://tatame-connect-service-teste.onrender.com`). O script `scripts/set-api-url.mjs` grava essa URL no `environment.prod.ts` antes do build.
+3. No backend, libere o domínio da Vercel em `CORS_ALLOWED_ORIGINS` (aceita curinga, ex.: `https://tatame-connect-web*.vercel.app`).
+
 ## Estrutura
 
 ```
