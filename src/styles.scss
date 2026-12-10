@@ -238,9 +238,13 @@ button {
     color: var(--text-3);
   }
 
+  min-width: 0;
+
   input,
   select,
   textarea {
+    width: 100%;
+    min-width: 0;
     min-height: 48px;
     background: var(--surface-2);
     border: 1px solid var(--line);
