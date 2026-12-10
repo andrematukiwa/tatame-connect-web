@@ -18,9 +18,9 @@
     </nav>
     @if (user(); as u) {
       <a class="side-user" routerLink="/conta">
-        <tc-avatar [name]="u.email" [role]="u.role" [size]="36" />
+        <tc-avatar [src]="profile().photoUrl" [name]="profile().name || u.email" [role]="u.role" [size]="36" />
         <span class="who">
-          <span class="email">{{ u.email }}</span>
+          <span class="email">{{ profile().name || u.email }}</span>
           <span class="role">{{ roleLabel() }}</span>
         </span>
       </a>
@@ -29,7 +29,14 @@
 
   <header class="topbar">
     <a class="brand" [routerLink]="homeLink()"><tc-wordmark size="sm" /></a>
-    <span class="role-pill">{{ roleLabel() }}</span>
+    <span class="top-right">
+      <span class="role-pill">{{ roleLabel() }}</span>
+      @if (user(); as u) {
+        <a class="top-avatar" routerLink="/conta" aria-label="Conta">
+          <tc-avatar [src]="profile().photoUrl" [name]="profile().name || u.email" [role]="u.role" [size]="32" />
+        </a>
+      }
+    </span>
   </header>
 
   <main id="conteudo" class="main" tabindex="-1">

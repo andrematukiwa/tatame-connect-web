@@ -1,10 +1,11 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { RoleEnum } from '../../core/models/auth.models';
 import { AuthService } from '../../core/services/auth.service';
 import { Avatar } from '../ui/avatar';
+import { CurrentProfileService } from './current-profile.service';
 import { Icon, IconName } from '../ui/icon';
 import { Wordmark } from '../ui/wordmark';
 
@@ -40,7 +41,10 @@ export class AppShell {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
+  private readonly currentProfile = inject(CurrentProfileService);
+
   protected readonly user = this.authService.currentUser;
+  protected readonly profile = this.currentProfile.profile;
   protected readonly role = computed(() => this.user()?.role ?? null);
   protected readonly roleLabel = computed(() => (this.role() === 'ACADEMIA' ? 'Academia' : 'Professor'));
   protected readonly tabs = computed(() => {
@@ -48,6 +52,16 @@ export class AppShell {
     return role ? TABS[role] : [];
   });
   protected readonly homeLink = computed(() => this.tabs()[0]?.link ?? '/');
+
+  constructor() {
+    // Busca nome e foto de quem está logado para o avatar do menu.
+    effect(() => {
+      const user = this.user();
+      if (user) {
+        this.currentProfile.load(user.userId, user.role);
+      }
+    });
+  }
 
   private readonly url = toSignal(
     this.router.events.pipe(

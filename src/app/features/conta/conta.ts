@@ -4,6 +4,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { Avatar } from '../../shared/ui/avatar';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';
+import { CurrentProfileService } from '../../shared/layout/current-profile.service';
 
 /** Conta: dados de acesso e saída. Substitui o botão "Sair" que ficava na navbar antiga. */
 @Component({
@@ -15,8 +16,11 @@ import { PageHeader } from '../../shared/ui/page-header';
     <div class="page">
       @if (user(); as u) {
         <section class="card who">
-          <tc-avatar [name]="u.email" [role]="u.role" [size]="56" />
+          <tc-avatar [src]="profile().photoUrl" [name]="profile().name || u.email" [role]="u.role" [size]="56" />
           <div class="info">
+            @if (profile().name) {
+              <span class="name">{{ profile().name }}</span>
+            }
             <span class="label">E-mail</span>
             <span class="email">{{ u.email }}</span>
             <span class="role" [class.academia]="u.role === 'ACADEMIA'">{{ roleLabel() }}</span>
@@ -43,6 +47,7 @@ import { PageHeader } from '../../shared/ui/page-header';
     .page > * { width: 100%; max-width: 560px; }
     .who { display: flex; align-items: center; gap: 1rem; }
     .info { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+    .name { font-weight: 700; font-size: 1.05rem; margin-bottom: 0.35rem; overflow-wrap: anywhere; }
     .label { font-size: 0.75rem; color: var(--text-3); }
     .email { font-weight: 600; overflow-wrap: anywhere; }
     .role { align-self: flex-start; margin-top: 0.35rem; padding: 0.15rem 0.6rem; border-radius: 999px;
@@ -59,8 +64,10 @@ import { PageHeader } from '../../shared/ui/page-header';
 export class Conta {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly currentProfile = inject(CurrentProfileService);
 
   protected readonly user = this.authService.currentUser;
+  protected readonly profile = this.currentProfile.profile;
   protected readonly roleLabel = computed(() => (this.user()?.role === 'ACADEMIA' ? 'Academia' : 'Professor'));
   protected readonly profileLink = computed(() =>
     this.user()?.role === 'ACADEMIA' ? '/academia/perfil' : '/professor/perfil'
@@ -68,6 +75,7 @@ export class Conta {
 
   logout(): void {
     this.authService.logout();
+    this.currentProfile.clear();
     this.router.navigateByUrl('/login');
   }
 }
