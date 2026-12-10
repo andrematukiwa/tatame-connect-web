@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PageHeader } from '../../../shared/ui/page-header';
+import { CurrentProfileService } from '../../../shared/layout/current-profile.service';
 import { AcademiaService } from '../../../core/services/academia.service';
 import { extractErrorMessage } from '../../../core/utils/api-error';
 import { AcademiaResponse, TIPO_ESPACO_LABELS, TipoEspacoEnum } from '../../../core/models/academia.models';
@@ -15,6 +16,7 @@ import { AcademiaResponse, TIPO_ESPACO_LABELS, TipoEspacoEnum } from '../../../c
 export class AcademiaProfileEdit implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly academiaService = inject(AcademiaService);
+  private readonly currentProfile = inject(CurrentProfileService);
 
   readonly tiposEspaco = Object.entries(TIPO_ESPACO_LABELS) as [TipoEspacoEnum, string][];
 
@@ -58,6 +60,7 @@ export class AcademiaProfileEdit implements OnInit {
       next: (profile) => {
         this.uploadingFoto.set(false);
         this.fotoCapaUrl.set(profile.fotoCapaUrl);
+        this.currentProfile.update(profile.nomeAcademia, profile.fotoCapaUrl);
       },
       error: (error: HttpErrorResponse) => {
         this.uploadingFoto.set(false);
@@ -97,6 +100,7 @@ export class AcademiaProfileEdit implements OnInit {
   private preencherFormulario(profile: AcademiaResponse): void {
     this.loading.set(false);
     this.fotoCapaUrl.set(profile.fotoCapaUrl);
+    this.currentProfile.update(profile.nomeAcademia, profile.fotoCapaUrl);
 
     this.form.patchValue({
       nomeAcademia: profile.nomeAcademia,

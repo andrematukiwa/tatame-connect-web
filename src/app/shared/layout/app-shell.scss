@@ -38,6 +38,17 @@
   border-bottom: 1px solid var(--line);
 }
 
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.top-avatar {
+  display: inline-flex;
+  border-radius: 50%;
+}
+
 .role-pill {
   padding: 0.2rem 0.65rem;
   border-radius: 999px;

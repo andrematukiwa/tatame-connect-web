@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PageHeader } from '../../../shared/ui/page-header';
+import { CurrentProfileService } from '../../../shared/layout/current-profile.service';
 import { ProfessorService } from '../../../core/services/professor.service';
 import { extractErrorMessage } from '../../../core/utils/api-error';
 import {
@@ -27,6 +28,7 @@ import {
 export class ProfileEdit implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly professorService = inject(ProfessorService);
+  private readonly currentProfile = inject(CurrentProfileService);
 
   readonly faixas = Object.entries(FAIXA_LABELS) as [FaixaEnum, string][];
   readonly especialidadesDisponiveis = Object.entries(ESPECIALIDADE_LABELS) as [EspecialidadeEnum, string][];
@@ -96,6 +98,7 @@ export class ProfileEdit implements OnInit {
       next: (profile) => {
         this.uploadingFoto.set(false);
         this.fotoUrl.set(profile.fotoUrl);
+        this.currentProfile.update(profile.nomeCompleto, profile.fotoUrl);
       },
       error: (error: HttpErrorResponse) => {
         this.uploadingFoto.set(false);
@@ -173,6 +176,7 @@ export class ProfileEdit implements OnInit {
   private preencherFormulario(profile: ProfessorResponse): void {
     this.loading.set(false);
     this.fotoUrl.set(profile.fotoUrl);
+    this.currentProfile.update(profile.nomeCompleto, profile.fotoUrl);
     this.certificadoUrl.set(profile.certificadoUrl);
     this.especialidadesSelecionadas.set(profile.especialidades);
     this.diasSelecionados.set(profile.diasDisponiveis);
