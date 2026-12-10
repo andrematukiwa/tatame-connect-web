@@ -8,6 +8,10 @@ export const authGuard: CanActivateFn = (route) => {
   const router = inject(Router);
   const requiredRole = route.data['role'] as RoleEnum | undefined;
 
+  if (authService.sessionExpired()) {
+    authService.logout();
+  }
+
   if (!authService.isAuthenticated()) {
     return router.createUrlTree(['/login']);
   }
