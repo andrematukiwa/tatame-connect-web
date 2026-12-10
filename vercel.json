@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run build",
+  "buildCommand": "node scripts/set-api-url.mjs && npm run build",
   "outputDirectory": "dist/tatame-connect-web/browser",
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
