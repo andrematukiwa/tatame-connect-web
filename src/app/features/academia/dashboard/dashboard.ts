@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Navbar } from '../../../shared/navbar/navbar';
+import { PageHeader } from '../../../shared/ui/page-header';
 import { ProfessorService } from '../../../core/services/professor.service';
 import { extractErrorMessage } from '../../../core/utils/api-error';
 import {
@@ -16,7 +16,7 @@ import {
 
 @Component({
   selector: 'app-academia-dashboard',
-  imports: [ReactiveFormsModule, RouterLink, Navbar, TitleCasePipe],
+  imports: [ReactiveFormsModule, RouterLink, PageHeader, TitleCasePipe],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss'
 })
