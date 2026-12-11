@@ -10,6 +10,11 @@ export interface ApiErrorResponse {
 }
 
 export function extractErrorMessage(error: HttpErrorResponse): string {
+  // Sem resposta do servidor: rede caiu, CORS ou API fora do ar.
+  if (error.status === 0) {
+    return 'Não foi possível falar com o servidor. Verifique sua conexão e tente novamente.';
+  }
+
   const body = error.error as ApiErrorResponse | undefined;
 
   if (body?.fields && Object.keys(body.fields).length > 0) {
