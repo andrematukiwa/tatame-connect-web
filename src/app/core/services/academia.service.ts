@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthResponse } from '../models/auth.models';
 import {
+  AcademiaDetailResponse,
   AcademiaPublicResponse,
   AcademiaResponse,
   AcademiaSearchFilter,
@@ -46,7 +47,7 @@ export class AcademiaService {
     return this.http.get<Page<AcademiaPublicResponse>>(this.baseUrl, { params });
   }
 
-  getById(id: string): Observable<AcademiaPublicResponse> {
-    return this.http.get<AcademiaPublicResponse>(`${this.baseUrl}/${id}`);
+  getById(id: string): Observable<AcademiaDetailResponse> {
+    return this.http.get<AcademiaDetailResponse>(`${this.baseUrl}/${id}`);
   }
 }
