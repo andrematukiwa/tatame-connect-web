@@ -25,6 +25,7 @@ const TABS: Record<RoleEnum, NavTab[]> = {
     { label: 'Conta', icon: 'settings', link: '/conta', match: ['/conta'] }
   ],
   PROFESSOR: [
+    { label: 'Academias', icon: 'search', link: '/professor/academias', match: ['/professor/academias'] },
     { label: 'Perfil', icon: 'user', link: '/professor/perfil', match: ['/professor/perfil'] },
     { label: 'Conta', icon: 'settings', link: '/conta', match: ['/conta'] }
   ]

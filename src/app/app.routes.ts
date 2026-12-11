@@ -57,6 +57,19 @@ export const routes: Routes = [
         data: { role: 'PROFESSOR' }
       },
       {
+        path: 'professor/academias',
+        loadComponent: () => import('./features/professor/academias/academias').then((m) => m.ProfessorAcademias),
+        canActivate: [authGuard],
+        data: { role: 'PROFESSOR' }
+      },
+      {
+        path: 'professor/academias/:id',
+        loadComponent: () =>
+          import('./features/professor/academia-detail/academia-detail').then((m) => m.ProfessorAcademiaDetail),
+        canActivate: [authGuard],
+        data: { role: 'PROFESSOR' }
+      },
+      {
         path: 'conta',
         loadComponent: () => import('./features/conta/conta').then((m) => m.Conta)
       }
