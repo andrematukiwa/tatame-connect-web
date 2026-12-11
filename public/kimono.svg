@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="900" viewBox="0 0 720 900">
+  <defs>
+    <pattern id="weave" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(8)">
+      <path d="M2 4.5l4-2M8 10.5l4-2" stroke="#8d8577" stroke-width="1.7" stroke-linecap="round" opacity=".34"/>
+    </pattern>
+    <linearGradient id="cloth" x1="0" x2="1" y1="0" y2=".5"><stop stop-color="#d3cdc1"/><stop offset=".55" stop-color="#efebe3"/><stop offset="1" stop-color="#e2ddd3"/></linearGradient>
+    <linearGradient id="cloth2" x1="0" x2="1"><stop stop-color="#f3f0e9"/><stop offset=".7" stop-color="#e6e1d7"/><stop offset="1" stop-color="#c3bcaf"/></linearGradient>
+    <linearGradient id="lapel" x1="0" x2="1"><stop stop-color="#fbf9f5"/><stop offset="1" stop-color="#e6e1d8"/></linearGradient>
+    <linearGradient id="belt" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#2d2e34"/><stop offset=".45" stop-color="#17181c"/><stop offset="1" stop-color="#0c0c0f"/></linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="11"/></filter>
+    <clipPath id="body"><path d="M215-20H505L628 60 606 560 650 920H70L114 560 92 60Z"/></clipPath>
+  </defs>
+  <rect width="720" height="900" fill="#1b1c21"/>
+  <!-- mangas -->
+  <path d="M92 60C20 110-40 190-60 260V700L70 660 112 330Z" fill="#b9b2a5"/>
+  <path d="M628 60C700 110 760 190 780 260V700L650 660 608 330Z" fill="#a9a295"/>
+  <path d="M92 60C20 110-40 190-60 260V700L70 660 112 330ZM628 60C700 110 760 190 780 260V700L650 660 608 330Z" fill="url(#weave)"/>
+  <g clip-path="url(#body)">
+    <rect y="-20" width="720" height="940" fill="url(#cloth)"/>
+    <rect y="-20" width="720" height="940" fill="url(#weave)"/>
+    <!-- rashguard -->
+    <path d="M240-20H480L360 260Z" fill="#c01822"/>
+    <path d="M240-20H480L452 45Q360 92 268 45Z" fill="#8f1119"/>
+    <!-- lapela de baixo -->
+    <path d="M196-20H265L536 635H467Z" fill="#dcd6ca"/>
+    <path d="M207-20 478 635M254-20 525 635" stroke="#9c9486" stroke-width="2" stroke-dasharray="8 5" fill="none"/>
+    <!-- frente sobreposta -->
+    <path d="M455-20 184 635 100 920H740V-20Z" fill="#4a443a" opacity=".5" filter="url(#soft)"/>
+    <path d="M455-20 184 635 120 920H740V-20Z" fill="url(#cloth2)"/>
+    <path d="M455-20 184 635 120 920H740V-20Z" fill="url(#weave)"/>
+    <!-- dobras -->
+    <g fill="#857c6d" opacity=".34" filter="url(#soft)">
+      <path d="M610 190Q520 370 400 535 520 430 620 300Z"/>
+      <path d="M612 400Q530 490 440 548 550 530 616 480Z"/>
+      <path d="M100 250Q150 420 205 535 130 470 100 380Z"/>
+      <path d="M470 640Q520 760 530 920H580Q550 750 490 640Z"/>
+      <path d="M230 640Q210 770 220 920H260Q240 770 260 640Z"/>
+    </g>
+    <!-- lapela de cima -->
+    <path d="M455-20H526L255 635 190 920H120L184 635Z" fill="url(#lapel)"/>
+    <path d="M526-20 255 635 190 920" stroke="#a69e90" stroke-width="3" fill="none"/>
+    <path d="M467-20 196 635 132 920M514-20 243 635 178 920M491-20 220 635 155 920" stroke="#a69e90" stroke-width="2" stroke-dasharray="8 5" fill="none"/>
+    <!-- faixa na cintura -->
+    <path d="M60 574Q360 622 660 574V672Q360 718 60 672Z" fill="#3f392f" opacity=".6" filter="url(#soft)"/>
+    <path d="M60 552Q360 600 660 552V636Q360 684 60 636Z" fill="url(#belt)"/>
+    <g fill="none" stroke="#54565f" stroke-width="1.6"><path d="M60 565Q360 613 660 565M60 579Q360 627 660 579M60 594Q360 642 660 594M60 609Q360 657 660 609M60 623Q360 671 660 623"/></g>
+  </g>
+  <!-- pontas -->
+  <g fill="#3f392f" opacity=".5" filter="url(#soft)"><path d="M335 640 222 850 300 880 400 660ZM390 640 470 880 552 850 440 640Z"/></g>
+  <g id="pontaE">
+    <path d="M318 628 196 822 264 866 392 662Z" fill="url(#belt)"/>
+    <path d="M331 636 209 830M347 645 225 841M363 652 240 850M378 658 252 858" stroke="#54565f" stroke-width="1.6"/>
+  </g>
+  <g>
+    <path d="M338 655 402 628 520 832 450 874Z" fill="url(#belt)"/>
+    <path d="M462 731 490 780 418 821 392 774Z" fill="#e0202b"/>
+    <path d="M352 650 464 866M366 644 478 857M380 638 492 849M392 632 506 840" stroke="#8a8c95" stroke-width="1.6" opacity=".55"/>
+  </g>
+  <!-- nó -->
+  <path d="M296 574Q360 548 428 580 446 618 420 664 360 694 300 660 278 616 296 574Z" fill="#000" opacity=".55" filter="url(#soft)"/>
+  <path d="M300 578Q352 556 412 570 438 584 432 606L402 672Q352 690 306 664 288 648 292 626Z" fill="#202126" stroke="#3d3f47" stroke-width="2"/>
+  <path d="M308 592 396 672M320 580 409 660M336 573 417 645M354 569 424 630M297 607 381 679M295 626 361 682" stroke="#5c5e68" stroke-width="1.6"/>
+</svg>

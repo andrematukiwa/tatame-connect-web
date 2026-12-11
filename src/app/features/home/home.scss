@@ -1,77 +1,225 @@
+// Cores próprias desta tela, vindas do mockup de boas-vindas.
 :host {
-  display: flex;
+  --bg: #0a0a0c;
+  --surface: #141519;
+  --line-strong: #747884;
+  --muted: #b3b6be;
+  --red: #e0202b;
+  --red-hover: #c71a24;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   min-height: 100vh;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
+  background: var(--bg);
 }
 
-.hero {
-  max-width: 420px;
-  width: 100%;
-  text-align: center;
+a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+header,
+main {
+  grid-column: 1;
+  padding-inline: clamp(40px, 6.5vw, 120px) 56px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 28px;
 }
 
 .brand {
-  margin-bottom: 1.5rem;
-
-  .brand-mark {
-    display: inline-block;
-    font-size: 2.5rem;
-    color: var(--color-primary);
-    margin-bottom: 0.5rem;
-  }
-
-  h1 {
-    font-size: 2rem;
-    letter-spacing: 2px;
-    margin: 0;
-
-    span {
-      display: block;
-      color: var(--color-primary);
-      font-size: 1rem;
-      letter-spacing: 6px;
-    }
-  }
-}
-
-.tagline {
-  color: var(--color-text-muted);
-  line-height: 1.5;
-  margin-bottom: 2rem;
-
-  strong {
-    color: var(--color-text);
-  }
-}
-
-.pillars {
   display: flex;
-  justify-content: center;
-  gap: 2rem;
-  margin-bottom: 2.5rem;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  font: 800 19px/1.05 var(--font-display);
+  font-stretch: 125%;
+  letter-spacing: 0.03em;
 
-  .pillar {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.4rem;
-    color: var(--color-text-muted);
-    font-size: 0.8rem;
-
-    span {
-      font-size: 1.5rem;
-    }
+  svg {
+    width: 46px;
+    fill: var(--red);
   }
+
+  small {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.34em;
+    color: #ff5660;
+  }
+}
+
+.login {
+  color: var(--muted);
+
+  a {
+    display: inline-block;
+    padding-block: 12px;
+    margin-left: 6px;
+    color: var(--text);
+    font-weight: 600;
+    text-underline-offset: 5px;
+  }
+}
+
+main {
+  align-self: center;
+  padding-block: 16px 92px;
+}
+
+h1 {
+  max-width: 12em;
+  margin: 0;
+  font: 700 48px/1.08 var(--font-display);
+  font-stretch: 108%;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 42ch;
+  margin: 20px 0 0;
+  font-size: 18px;
+  color: var(--muted);
 }
 
 .actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  display: grid;
+  gap: 12px;
+  max-width: 440px;
+  margin-top: 36px;
+}
 
-  .btn {
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 68px;
+  padding: 10px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+
+  strong,
+  span span {
+    display: block;
+  }
+
+  strong {
+    font-size: 17px;
+    line-height: 1.35;
+  }
+
+  span span {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  &:hover {
+    background: var(--surface);
+  }
+
+  &.primary {
+    background: var(--red);
+    border-color: var(--red);
+
+    span span {
+      color: #fff;
+    }
+
+    &:hover {
+      background: var(--red-hover);
+    }
+  }
+}
+
+.art {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  position: relative;
+  overflow: hidden;
+  background: #1b1c21;
+
+  img {
+    position: absolute;
+    inset: 0;
     width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+@media (max-width: 900px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+
+  header,
+  main {
+    padding-inline: 20px;
+  }
+
+  header {
+    padding-block: 10px;
+  }
+
+  .brand {
+    font-size: 16px;
+
+    svg {
+      width: 38px;
+    }
+
+    small {
+      font-size: 9px;
+    }
+  }
+
+  .login span {
+    display: none;
+  }
+
+  // Faixa horizontal centrada no nó da faixa.
+  .art {
+    grid-column: 1;
+    grid-row: 2;
+    height: clamp(130px, calc(100vh - 510px), 360px);
+
+    img {
+      inset: 50% 0 auto;
+      height: auto;
+      aspect-ratio: 4 / 5;
+      transform: translateY(-65%);
+    }
+  }
+
+  main {
+    align-self: start;
+    padding-block: 28px 32px;
+  }
+
+  h1 {
+    font-size: 32px;
+  }
+
+  .lead {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+
+  .actions {
+    margin-top: 24px;
+    max-width: none;
   }
 }

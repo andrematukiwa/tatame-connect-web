@@ -1,30 +1,24 @@
-<div class="hero">
-  <div class="brand">
-    <span class="brand-mark">▲▲</span>
-    <h1>TATAME<span>CONNECT</span></h1>
-  </div>
+<header>
+  <a class="brand" routerLink="/" aria-label="Tatame Connect, início">
+    <svg viewBox="0 0 82 35" aria-hidden="true"><path d="M0 35 19.5 0 39 35zM43 35 62.5 0 82 35z" /></svg>
+    <span>TATAME<small>CONNECT</small></span>
+  </a>
+  <div class="login"><span>Já tem conta?</span><a routerLink="/login">Entrar</a></div>
+</header>
 
-  <p class="tagline">
-    Conectando <strong>professores de jiu-jitsu</strong> e academias perto de você.
-  </p>
+<div class="art"><img src="kimono.svg" alt="" width="720" height="900" /></div>
 
-  <div class="pillars">
-    <div class="pillar">
-      <span>👤</span>
-      <p>Professores</p>
-    </div>
-    <div class="pillar">
-      <span>🥋</span>
-      <p>Oportunidades</p>
-    </div>
-    <div class="pillar">
-      <span>🏢</span>
-      <p>Academias</p>
-    </div>
-  </div>
-
+<main>
+  <h1>Encontre aulas para dar ou professores para a sua academia.</h1>
+  <p class="lead">O Tatame Connect aproxima professores de jiu-jitsu e academias da mesma região.</p>
   <div class="actions">
-    <a class="btn btn-primary" routerLink="/login">Entrar</a>
-    <a class="btn btn-outline" routerLink="/cadastro">Criar conta</a>
+    <a class="choice primary" routerLink="/cadastro/professor">
+      <span><strong>Sou professor</strong><span>Quero encontrar aulas</span></span>
+      <tc-icon name="arrow-right" [size]="20" />
+    </a>
+    <a class="choice" routerLink="/cadastro/academia">
+      <span><strong>Sou academia</strong><span>Quero encontrar professores</span></span>
+      <tc-icon name="arrow-right" [size]="20" />
+    </a>
   </div>
-</div>
+</main>
