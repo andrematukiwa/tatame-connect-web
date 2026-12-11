@@ -29,7 +29,7 @@ export interface AcademiaSignupRequest {
 
 export type AcademiaUpdateRequest = Omit<AcademiaSignupRequest, 'email' | 'senha' | 'aceiteTermos'>;
 
-/** O que um professor vê de uma academia: sem WhatsApp e sem responsável. */
+/** Academia na busca do professor: sem WhatsApp e sem responsável. */
 export interface AcademiaPublicResponse {
   id: string;
   nomeAcademia: string;
@@ -37,6 +37,11 @@ export interface AcademiaPublicResponse {
   bairro: string;
   tipoEspaco: TipoEspacoEnum | null;
   fotoCapaUrl: string | null;
+}
+
+/** Detalhe da academia para o professor, com o WhatsApp para contato. */
+export interface AcademiaDetailResponse extends AcademiaPublicResponse {
+  telefoneWhatsapp: string;
 }
 
 export interface AcademiaSearchFilter {

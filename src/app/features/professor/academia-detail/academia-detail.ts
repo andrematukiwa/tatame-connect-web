@@ -1,15 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { AcademiaPublicResponse, TIPO_ESPACO_LABELS } from '../../../core/models/academia.models';
+import { AcademiaDetailResponse, TIPO_ESPACO_LABELS } from '../../../core/models/academia.models';
 import { AcademiaService } from '../../../core/services/academia.service';
 import { extractErrorMessage } from '../../../core/utils/api-error';
+import { whatsappLink } from '../../../core/utils/whatsapp';
 import { Avatar } from '../../../shared/ui/avatar';
 import { Icon } from '../../../shared/ui/icon';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { StateView } from '../../../shared/ui/state-view';
 
-/** Perfil de uma academia visto pelo professor. O contato só é liberado com interesse em vaga. */
+/** Perfil de uma academia visto pelo professor, com contato direto pelo WhatsApp. */
 @Component({
   selector: 'app-professor-academia-detail',
   imports: [Avatar, Icon, PageHeader, StateView],
@@ -40,14 +41,11 @@ import { StateView } from '../../../shared/ui/state-view';
         </article>
 
         <section class="card contato" aria-labelledby="contato-titulo">
-          <span class="badge"><tc-icon name="info" [size]="20" /></span>
-          <div>
-            <h3 id="contato-titulo">Contato da academia</h3>
-            <p>
-              O WhatsApp da academia é liberado quando você demonstrar interesse em uma vaga dela.
-              As vagas chegam em breve no Tatame Connect.
-            </p>
-          </div>
+          <h3 id="contato-titulo">Fale com a academia</h3>
+          <p>Apresente-se e combine os detalhes direto pelo WhatsApp: {{ a.telefoneWhatsapp }}</p>
+          <a class="btn whatsapp" [href]="linkWhatsapp()" target="_blank" rel="noopener">
+            Chamar no WhatsApp
+          </a>
         </section>
       }
     </div>
@@ -65,11 +63,10 @@ import { StateView } from '../../../shared/ui/state-view';
     .tag { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
       color: var(--blue); background: var(--blue-soft); }
     .meta { display: flex; align-items: center; gap: 0.35rem; margin: 0.75rem 0 0; color: var(--text-2); }
-    .contato { display: flex; gap: 0.9rem; align-items: flex-start; }
     .contato h3 { margin: 0 0 0.25rem; font-size: 1rem; }
-    .contato p { margin: 0; color: var(--text-2); font-size: 0.925rem; }
-    .badge { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
-      background: var(--blue-soft); color: var(--blue); }
+    .contato p { margin: 0 0 1rem; color: var(--text-2); font-size: 0.925rem; }
+    .whatsapp { width: 100%; background: #25d366; color: #06210f; }
+    .whatsapp:hover { background: #1ebe57; }
   `
 })
 export class ProfessorAcademiaDetail implements OnInit {
@@ -79,7 +76,17 @@ export class ProfessorAcademiaDetail implements OnInit {
   readonly tipoLabels = TIPO_ESPACO_LABELS;
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
-  readonly academia = signal<AcademiaPublicResponse | null>(null);
+  readonly academia = signal<AcademiaDetailResponse | null>(null);
+
+  readonly linkWhatsapp = computed(() => {
+    const atual = this.academia();
+    return atual
+      ? whatsappLink(
+          atual.telefoneWhatsapp,
+          `Olá! Sou professor de jiu-jitsu, vi a ${atual.nomeAcademia} no Tatame Connect e gostaria de conversar sobre aulas.`
+        )
+      : '';
+  });
 
   ngOnInit(): void {
     this.carregar();

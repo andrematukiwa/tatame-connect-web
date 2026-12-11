@@ -10,6 +10,7 @@ import {
   ProfessorResponse,
   TIPO_COBRANCA_LABELS
 } from '../../../core/models/professor.models';
+import { whatsappLink } from '../../../core/utils/whatsapp';
 
 @Component({
   selector: 'app-professor-detail',
@@ -35,11 +36,10 @@ export class ProfessorDetail implements OnInit {
     if (!atual) {
       return '';
     }
-    const numero = atual.telefoneWhatsapp.replace(/\D/g, '');
-    const mensagem = encodeURIComponent(
+    return whatsappLink(
+      atual.telefoneWhatsapp,
       `Olá, ${atual.nomeCompleto}! Vi seu perfil no Tatame Connect e temos interesse no seu trabalho.`
     );
-    return `https://wa.me/55${numero}?text=${mensagem}`;
   });
 
   ngOnInit(): void {
