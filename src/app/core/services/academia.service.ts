@@ -1,9 +1,16 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthResponse } from '../models/auth.models';
-import { AcademiaResponse, AcademiaSignupRequest, AcademiaUpdateRequest } from '../models/academia.models';
+import {
+  AcademiaPublicResponse,
+  AcademiaResponse,
+  AcademiaSearchFilter,
+  AcademiaSignupRequest,
+  AcademiaUpdateRequest
+} from '../models/academia.models';
+import { Page } from '../models/professor.models';
 
 @Injectable({ providedIn: 'root' })
 export class AcademiaService {
@@ -26,5 +33,20 @@ export class AcademiaService {
     const formData = new FormData();
     formData.append('foto', file);
     return this.http.post<AcademiaResponse>(`${this.baseUrl}/me/foto`, formData);
+  }
+
+  /** Busca de academias para o professor logado. */
+  search(filter: AcademiaSearchFilter, page = 0, size = 20): Observable<Page<AcademiaPublicResponse>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    for (const [key, value] of Object.entries(filter)) {
+      if (value !== undefined && value !== null && value !== '') {
+        params = params.set(key, String(value));
+      }
+    }
+    return this.http.get<Page<AcademiaPublicResponse>>(this.baseUrl, { params });
+  }
+
+  getById(id: string): Observable<AcademiaPublicResponse> {
+    return this.http.get<AcademiaPublicResponse>(`${this.baseUrl}/${id}`);
   }
 }

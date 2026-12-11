@@ -1,0 +1,86 @@
+<tc-page-header title="Academias" subtitle="Conheça os espaços de treino perto de você." />
+
+<div class="page">
+  <form class="card filters" [formGroup]="filterForm" (ngSubmit)="buscar(0)" role="search">
+    <div class="field">
+      <label for="nome">Nome</label>
+      <input id="nome" type="search" formControlName="nome" placeholder="Ex: Gracie Barra" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="cidade">Cidade</label>
+      <input id="cidade" type="text" formControlName="cidade" placeholder="Ex: Curitiba" />
+    </div>
+    <div class="field">
+      <label for="tipoEspaco">Tipo de espaço</label>
+      <select id="tipoEspaco" formControlName="tipoEspaco">
+        <option value="">Todos</option>
+        @for (tipo of tipos; track tipo[0]) {
+          <option [value]="tipo[0]">{{ tipo[1] }}</option>
+        }
+      </select>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="submit" [class.is-loading]="loading()" [disabled]="loading()">
+        <tc-icon name="search" [size]="18" /> Buscar
+      </button>
+      @if (temFiltro()) {
+        <button class="btn btn-ghost" type="button" (click)="limpar()">Limpar</button>
+      }
+    </div>
+  </form>
+
+  @if (loading() && resultados().length === 0) {
+    <tc-state type="loading" title="Buscando academias..." />
+  } @else if (errorMessage()) {
+    <tc-state type="error" title="Não foi possível carregar" [message]="errorMessage()" actionLabel="Tentar de novo" (action)="buscar(page())" />
+  } @else if (resultados().length === 0) {
+    <tc-state
+      icon="search"
+      title="Nenhuma academia encontrada"
+      [message]="temFiltro() ? 'Tente outra cidade ou remova os filtros.' : 'Ainda não há academias cadastradas.'"
+      [actionLabel]="temFiltro() ? 'Limpar filtros' : null"
+      (action)="limpar()"
+    />
+  } @else {
+    <p class="summary" aria-live="polite">{{ resumo() }}</p>
+
+    <ul class="grid" [class.dim]="loading()">
+      @for (academia of resultados(); track academia.id) {
+        <li>
+          <a class="card academia" [routerLink]="['/professor/academias', academia.id]">
+            <div class="cover" [class.empty]="!academia.fotoCapaUrl">
+              @if (academia.fotoCapaUrl) {
+                <img [src]="academia.fotoCapaUrl" [alt]="'Foto de ' + academia.nomeAcademia" loading="lazy" />
+              } @else {
+                <tc-avatar [name]="academia.nomeAcademia" role="ACADEMIA" [size]="56" />
+              }
+            </div>
+            <div class="info">
+              <h2>{{ academia.nomeAcademia }}</h2>
+              <p class="meta">
+                <tc-icon name="map-pin" [size]="15" />
+                {{ academia.bairro }}, {{ academia.cidade }}
+              </p>
+              @if (academia.tipoEspaco) {
+                <span class="tag">{{ tipoLabels[academia.tipoEspaco] }}</span>
+              }
+            </div>
+            <tc-icon class="chev" name="chevron-right" [size]="18" />
+          </a>
+        </li>
+      }
+    </ul>
+
+    @if (totalPages() > 1) {
+      <nav class="pagination" aria-label="Paginação">
+        <button class="btn btn-secondary btn-sm" type="button" [disabled]="page() === 0 || loading()" (click)="buscar(page() - 1)">
+          <tc-icon name="chevron-left" [size]="16" /> Anterior
+        </button>
+        <span>Página {{ page() + 1 }} de {{ totalPages() }}</span>
+        <button class="btn btn-secondary btn-sm" type="button" [disabled]="page() + 1 >= totalPages() || loading()" (click)="buscar(page() + 1)">
+          Próxima <tc-icon name="chevron-right" [size]="16" />
+        </button>
+      </nav>
+    }
+  }
+</div>
