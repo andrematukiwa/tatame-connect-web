@@ -9,8 +9,8 @@ import { ServerWaitService } from '../../core/interceptors/server-wait.intercept
       <div class="banner" role="status" aria-live="polite">
         <span class="spinner" aria-hidden="true"></span>
         <span>
-          <strong>Acordando o servidor...</strong>
-          Na primeira vez depois de um tempo parado, isso pode levar até 3 minutos. Não feche a página.
+          <strong>Quase lá, conectando ao servidor...</strong>
+          Pode levar um ou dois minutos. Assim que conectar, a tela continua sozinha.
         </span>
       </div>
     }
