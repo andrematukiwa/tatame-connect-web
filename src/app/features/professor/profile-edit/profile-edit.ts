@@ -1,17 +1,23 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { CurrentProfileService } from '../../../shared/layout/current-profile.service';
 import { ProfessorService } from '../../../core/services/professor.service';
 import { extractErrorMessage } from '../../../core/utils/api-error';
+import { ModalidadeService } from '../../../core/services/modalidade.service';
+import {
+  ModalidadeForm,
+  ModalidadesEditor,
+  modalidadesDoPerfil,
+  modalidadesParaEnviar,
+  validarModalidades
+} from '../modalidades-editor/modalidades-editor';
 import {
   DIA_SEMANA_LABELS,
   DiaSemanaEnum,
   ESPECIALIDADE_LABELS,
   EspecialidadeEnum,
-  FAIXA_LABELS,
-  FaixaEnum,
   PERIODO_LABELS,
   PeriodoEnum,
   ProfessorResponse,
@@ -21,22 +27,30 @@ import {
 
 @Component({
   selector: 'app-professor-profile-edit',
-  imports: [ReactiveFormsModule, PageHeader],
+  imports: [ReactiveFormsModule, ModalidadesEditor, PageHeader],
   templateUrl: './profile-edit.html',
   styleUrl: './profile-edit.scss'
 })
 export class ProfileEdit implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly professorService = inject(ProfessorService);
+  private readonly modalidadeService = inject(ModalidadeService);
   private readonly currentProfile = inject(CurrentProfileService);
 
-  readonly faixas = Object.entries(FAIXA_LABELS) as [FaixaEnum, string][];
   readonly especialidadesDisponiveis = Object.entries(ESPECIALIDADE_LABELS) as [EspecialidadeEnum, string][];
   readonly diasDisponiveisOpcoes = Object.entries(DIA_SEMANA_LABELS) as [DiaSemanaEnum, string][];
   readonly periodosDisponiveis = Object.entries(PERIODO_LABELS) as [PeriodoEnum, string][];
   readonly tiposCobranca = Object.entries(TIPO_COBRANCA_LABELS) as [TipoCobrancaEnum, string][];
 
   readonly especialidadesSelecionadas = signal<EspecialidadeEnum[]>([]);
+  readonly modalidades = signal<ModalidadeForm[]>([]);
+  /** No-Gi só aparece quando há luta agarrada (Jiu-Jítsu, MMA, Wrestling, Sambo). */
+  readonly temGrappling = computed(() =>
+    this.modalidades().some((m) => this.modalidadeService.porCodigo(m.modalidade)?.grappling)
+  );
+  readonly especialidadesVisiveis = computed(() =>
+    this.especialidadesDisponiveis.filter(([valor]) => valor !== 'NO_GI' || this.temGrappling())
+  );
   readonly diasSelecionados = signal<DiaSemanaEnum[]>([]);
   readonly periodosSelecionados = signal<PeriodoEnum[]>([]);
 
@@ -54,9 +68,6 @@ export class ProfileEdit implements OnInit {
     telefoneWhatsapp: ['', [Validators.required]],
     cidade: ['', [Validators.required]],
     bairro: ['', [Validators.required]],
-    faixa: ['' as FaixaEnum | '', [Validators.required]],
-    equipeLinhagem: [''],
-    tempoExperienciaAnos: [null as number | null, [Validators.required, Validators.min(0)]],
     tipoCobranca: ['' as TipoCobrancaEnum | '', [Validators.required]],
     valorPretendido: [null as number | null, [Validators.required, Validators.min(0.01)]],
     bio: ['']
@@ -134,6 +145,11 @@ export class ProfileEdit implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
+    const pendenciaModalidades = validarModalidades(this.modalidades(), this.modalidadeService.catalogo());
+    if (pendenciaModalidades) {
+      this.errorMessage.set(pendenciaModalidades);
+      return;
+    }
     if (this.especialidadesSelecionadas().length === 0) {
       this.errorMessage.set('Selecione ao menos uma especialidade.');
       return;
@@ -155,9 +171,10 @@ export class ProfileEdit implements OnInit {
     this.professorService
       .updateMyProfile({
         ...raw,
-        faixa: raw.faixa as FaixaEnum,
+        modalidades: modalidadesParaEnviar(this.modalidades(), this.modalidadeService.catalogo()),
         tipoCobranca: raw.tipoCobranca as TipoCobrancaEnum,
-        especialidades: this.especialidadesSelecionadas(),
+        // No-Gi escondido (sem luta agarrada) não vai junto.
+        especialidades: this.especialidadesSelecionadas().filter((e) => e !== 'NO_GI' || this.temGrappling()),
         diasDisponiveis: this.diasSelecionados(),
         periodosDisponiveis: this.periodosSelecionados()
       })
@@ -179,6 +196,7 @@ export class ProfileEdit implements OnInit {
     this.currentProfile.update(profile.nomeCompleto, profile.fotoUrl);
     this.certificadoUrl.set(profile.certificadoUrl);
     this.especialidadesSelecionadas.set(profile.especialidades);
+    this.modalidades.set(modalidadesDoPerfil(profile.modalidades));
     this.diasSelecionados.set(profile.diasDisponiveis);
     this.periodosSelecionados.set(profile.periodosDisponiveis);
 
@@ -187,9 +205,6 @@ export class ProfileEdit implements OnInit {
       telefoneWhatsapp: profile.telefoneWhatsapp,
       cidade: profile.cidade,
       bairro: profile.bairro,
-      faixa: profile.faixa,
-      equipeLinhagem: profile.equipeLinhagem ?? '',
-      tempoExperienciaAnos: profile.tempoExperienciaAnos,
       tipoCobranca: profile.tipoCobranca,
       valorPretendido: profile.valorPretendido,
       bio: profile.bio ?? ''

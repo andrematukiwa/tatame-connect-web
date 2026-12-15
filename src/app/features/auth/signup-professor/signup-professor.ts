@@ -1,17 +1,22 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ProfessorService } from '../../../core/services/professor.service';
 import { extractErrorMessage } from '../../../core/utils/api-error';
+import { ModalidadeService } from '../../../core/services/modalidade.service';
+import {
+  ModalidadeForm,
+  ModalidadesEditor,
+  modalidadesParaEnviar,
+  validarModalidades
+} from '../../professor/modalidades-editor/modalidades-editor';
 import {
   DIA_SEMANA_LABELS,
   DiaSemanaEnum,
   ESPECIALIDADE_LABELS,
   EspecialidadeEnum,
-  FAIXA_LABELS,
-  FaixaEnum,
   PERIODO_LABELS,
   PeriodoEnum,
   TIPO_COBRANCA_LABELS,
@@ -20,23 +25,31 @@ import {
 
 @Component({
   selector: 'app-signup-professor',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, ModalidadesEditor, RouterLink],
   templateUrl: './signup-professor.html',
   styleUrl: './signup-professor.scss'
 })
 export class SignupProfessor {
   private readonly fb = inject(FormBuilder);
   private readonly professorService = inject(ProfessorService);
+  private readonly modalidadeService = inject(ModalidadeService);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  readonly faixas = Object.entries(FAIXA_LABELS) as [FaixaEnum, string][];
   readonly especialidadesDisponiveis = Object.entries(ESPECIALIDADE_LABELS) as [EspecialidadeEnum, string][];
   readonly diasDisponiveisOpcoes = Object.entries(DIA_SEMANA_LABELS) as [DiaSemanaEnum, string][];
   readonly periodosDisponiveis = Object.entries(PERIODO_LABELS) as [PeriodoEnum, string][];
   readonly tiposCobranca = Object.entries(TIPO_COBRANCA_LABELS) as [TipoCobrancaEnum, string][];
 
   readonly especialidadesSelecionadas = signal<EspecialidadeEnum[]>([]);
+  readonly modalidades = signal<ModalidadeForm[]>([]);
+  /** No-Gi só aparece quando há luta agarrada (Jiu-Jítsu, MMA, Wrestling, Sambo). */
+  readonly temGrappling = computed(() =>
+    this.modalidades().some((m) => this.modalidadeService.porCodigo(m.modalidade)?.grappling)
+  );
+  readonly especialidadesVisiveis = computed(() =>
+    this.especialidadesDisponiveis.filter(([valor]) => valor !== 'NO_GI' || this.temGrappling())
+  );
   readonly diasSelecionados = signal<DiaSemanaEnum[]>([]);
   readonly periodosSelecionados = signal<PeriodoEnum[]>([]);
 
@@ -50,9 +63,6 @@ export class SignupProfessor {
     telefoneWhatsapp: ['', [Validators.required]],
     cidade: ['', [Validators.required]],
     bairro: ['', [Validators.required]],
-    faixa: ['' as FaixaEnum | '', [Validators.required]],
-    equipeLinhagem: [''],
-    tempoExperienciaAnos: [null as number | null, [Validators.required, Validators.min(0)]],
     tipoCobranca: ['' as TipoCobrancaEnum | '', [Validators.required]],
     valorPretendido: [null as number | null, [Validators.required, Validators.min(0.01)]],
     bio: [''],
@@ -77,6 +87,11 @@ export class SignupProfessor {
       return;
     }
 
+    const pendenciaModalidades = validarModalidades(this.modalidades(), this.modalidadeService.catalogo());
+    if (pendenciaModalidades) {
+      this.errorMessage.set(pendenciaModalidades);
+      return;
+    }
     if (this.especialidadesSelecionadas().length === 0) {
       this.errorMessage.set('Selecione ao menos uma especialidade.');
       return;
@@ -97,9 +112,10 @@ export class SignupProfessor {
     this.professorService
       .signup({
         ...raw,
-        faixa: raw.faixa as FaixaEnum,
+        modalidades: modalidadesParaEnviar(this.modalidades(), this.modalidadeService.catalogo()),
         tipoCobranca: raw.tipoCobranca as TipoCobrancaEnum,
-        especialidades: this.especialidadesSelecionadas(),
+        // No-Gi escondido (sem luta agarrada) não vai junto.
+        especialidades: this.especialidadesSelecionadas().filter((e) => e !== 'NO_GI' || this.temGrappling()),
         diasDisponiveis: this.diasSelecionados(),
         periodosDisponiveis: this.periodosSelecionados()
       })

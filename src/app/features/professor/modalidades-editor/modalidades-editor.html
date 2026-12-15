@@ -1,0 +1,140 @@
+@if (erroCatalogo()) {
+  <div class="alert">Não foi possível carregar a lista de modalidades. Recarregue a página para tentar de novo.</div>
+} @else if (catalogo().length === 0) {
+  <p class="carregando">Carregando modalidades...</p>
+} @else {
+  <fieldset class="escolha">
+    <legend>Modalidades que você ensina</legend>
+    <p class="ajuda">Escolha até {{ max }}. A primeira aparece em destaque no seu perfil.</p>
+
+    <div class="checkbox-group">
+      @for (m of destaques(); track m.codigo) {
+        <label class="chip" [class.selected]="escolhida(m.codigo)" [class.bloqueado]="cheio() && !escolhida(m.codigo)">
+          <input
+            class="sr-only"
+            type="checkbox"
+            [checked]="escolhida(m.codigo)"
+            [disabled]="cheio() && !escolhida(m.codigo)"
+            (change)="alternar(m.codigo)"
+          />
+          {{ m.nome }}
+        </label>
+      }
+    </div>
+
+    <div class="field outras">
+      <label [for]="idPrefixo() + '-outras'">Outras modalidades</label>
+      <select [id]="idPrefixo() + '-outras'" [disabled]="cheio()" (change)="adicionarDaLista($event)">
+        <option value="">{{ cheio() ? 'Limite de ' + max + ' modalidades' : 'Adicionar outra modalidade...' }}</option>
+        @for (m of outrasDisponiveis(); track m.codigo) {
+          <option [value]="m.codigo">{{ m.codigo === 'OUTRA' ? 'Outra (não está na lista)' : m.nome }}</option>
+        }
+      </select>
+    </div>
+  </fieldset>
+
+  @for (m of modalidades(); track $index; let i = $index) {
+    @let info = this.info(m.modalidade);
+    @let id = idPrefixo() + '-' + i;
+    <section class="mod" [attr.aria-label]="nomeDe(m)">
+      <header>
+        <div class="titulo">
+          <h4>{{ nomeDe(m) }}</h4>
+          @if (i === 0) {
+            <span class="principal">Principal</span>
+          } @else {
+            <button class="link" type="button" (click)="tornarPrincipal(i)">Tornar principal</button>
+          }
+        </div>
+        <button class="remover" type="button" [attr.aria-label]="'Remover ' + nomeDe(m)" (click)="remover(i)">
+          <tc-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      @if (m.modalidade === 'OUTRA') {
+        <div class="field">
+          <label [for]="id + '-nome'">Nome da modalidade</label>
+          <input [id]="id + '-nome'" type="text" maxlength="60" [value]="m.nomeOutra" (input)="texto(i, 'nomeOutra', $event)" />
+        </div>
+      }
+
+      <div class="row">
+        @if (exigeGraduacao(m.modalidade)) {
+          <div class="field">
+            <label [for]="id + '-grad'">{{ info?.grupo === 'FAIXA' ? 'Faixa' : 'Graduação' }}</label>
+            <select [id]="id + '-grad'" [value]="m.graduacao" (change)="texto(i, 'graduacao', $event)">
+              <option value="" disabled>Selecione</option>
+              @for (g of info?.graduacoes ?? []; track g.codigo) {
+                <option [value]="g.codigo" [selected]="g.codigo === m.graduacao">{{ g.nome }}</option>
+              }
+            </select>
+          </div>
+        } @else if (m.modalidade === 'OUTRA') {
+          <div class="field">
+            <label [for]="id + '-grad'">Graduação (opcional)</label>
+            <input [id]="id + '-grad'" type="text" maxlength="60" [value]="m.graduacao" (input)="texto(i, 'graduacao', $event)" />
+          </div>
+        }
+        <div class="field">
+          <label [for]="id + '-anos'">Experiência (anos)</label>
+          <input
+            [id]="id + '-anos'"
+            type="number"
+            min="0"
+            max="80"
+            inputmode="numeric"
+            [value]="m.tempoExperienciaAnos ?? ''"
+            (input)="numero(i, 'tempoExperienciaAnos', $event)"
+          />
+        </div>
+        @if (info?.grupo === 'SEM_GRADUACAO') {
+          <div class="field">
+            <label [for]="id + '-equipe'">Equipe / Linhagem</label>
+            <input [id]="id + '-equipe'" type="text" maxlength="255" [value]="m.equipeLinhagem" (input)="texto(i, 'equipeLinhagem', $event)" />
+          </div>
+        }
+      </div>
+
+      @if (info?.observacao) {
+        <p class="obs"><tc-icon name="info" [size]="14" /> {{ info?.observacao }}</p>
+      }
+
+      @if (info?.grupo !== 'SEM_GRADUACAO') {
+        <div class="field">
+          <label [for]="id + '-equipe'">Equipe / Linhagem</label>
+          <input [id]="id + '-equipe'" type="text" maxlength="255" [value]="m.equipeLinhagem" (input)="texto(i, 'equipeLinhagem', $event)" />
+        </div>
+      } @else {
+        <fieldset class="cartel">
+          <legend>Cartel (opcional)</legend>
+          <div class="cartel-campos">
+            <div class="field">
+              <label [for]="id + '-v'">Vitórias</label>
+              <input [id]="id + '-v'" type="number" min="0" inputmode="numeric" [value]="m.cartelVitorias ?? ''" (input)="numero(i, 'cartelVitorias', $event)" />
+            </div>
+            <div class="field">
+              <label [for]="id + '-d'">Derrotas</label>
+              <input [id]="id + '-d'" type="number" min="0" inputmode="numeric" [value]="m.cartelDerrotas ?? ''" (input)="numero(i, 'cartelDerrotas', $event)" />
+            </div>
+            <div class="field">
+              <label [for]="id + '-e'">Empates</label>
+              <input [id]="id + '-e'" type="number" min="0" inputmode="numeric" [value]="m.cartelEmpates ?? ''" (input)="numero(i, 'cartelEmpates', $event)" />
+            </div>
+          </div>
+        </fieldset>
+      }
+
+      <div class="field ultimo">
+        <label [for]="id + '-titulos'">Títulos (opcional)</label>
+        <input
+          [id]="id + '-titulos'"
+          type="text"
+          maxlength="500"
+          placeholder="Ex.: Campeão paranaense 2024"
+          [value]="m.titulos"
+          (input)="texto(i, 'titulos', $event)"
+        />
+      </div>
+    </section>
+  }
+}

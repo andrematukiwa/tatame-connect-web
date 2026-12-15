@@ -1,0 +1,180 @@
+:host {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.carregando {
+  color: var(--text-2);
+}
+
+.escolha {
+  border: 0;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  min-width: 0;
+
+  legend {
+    padding: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+}
+
+.ajuda {
+  margin: 0.2rem 0 0.6rem;
+  color: var(--text-3);
+  font-size: 0.8rem;
+}
+
+.chip:has(input:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+.chip.bloqueado {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.outras {
+  margin: 0.75rem 0 0;
+}
+
+// Um cartão por modalidade escolhida, com só os campos dela.
+.mod {
+  margin-top: 0.75rem;
+  padding: 1rem 1rem 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  animation: tc-entra 0.18s ease-out;
+
+  .field input,
+  .field select {
+    background: var(--surface);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+  }
+}
+
+.titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+
+  h4 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+}
+
+.principal {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+.remover {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
+}
+
+.obs {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: -0.4rem 0 1rem;
+  color: var(--text-3);
+  font-size: 0.8rem;
+}
+
+.cartel {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+
+  label {
+    font-size: 0.8rem;
+  }
+}
+
+.cartel-campos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@keyframes tc-entra {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod {
+    animation: none;
+  }
+}
+
+// Celular estreito: dentro do cartão não cabem dois campos lado a lado.
+@media (max-width: 420px) {
+  .mod {
+    padding: 0.85rem 0.85rem 0.1rem;
+
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

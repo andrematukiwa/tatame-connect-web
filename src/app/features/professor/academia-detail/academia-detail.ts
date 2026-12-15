@@ -4,6 +4,8 @@ import { ActivatedRoute } from '@angular/router';
 import { AcademiaDetailResponse, TIPO_ESPACO_LABELS } from '../../../core/models/academia.models';
 import { AcademiaService } from '../../../core/services/academia.service';
 import { extractErrorMessage } from '../../../core/utils/api-error';
+import { listarNomes } from '../../../core/models/modalidade.models';
+import { ProfessorService } from '../../../core/services/professor.service';
 import { whatsappLink } from '../../../core/utils/whatsapp';
 import { Avatar } from '../../../shared/ui/avatar';
 import { Icon } from '../../../shared/ui/icon';
@@ -72,24 +74,34 @@ import { StateView } from '../../../shared/ui/state-view';
 export class ProfessorAcademiaDetail implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly academiaService = inject(AcademiaService);
+  private readonly professorService = inject(ProfessorService);
 
   readonly tipoLabels = TIPO_ESPACO_LABELS;
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
   readonly academia = signal<AcademiaDetailResponse | null>(null);
 
+  /** Modalidades do professor logado, para a mensagem dizer o que ele ensina. */
+  private readonly minhasModalidades = signal<string[]>([]);
+
   readonly linkWhatsapp = computed(() => {
     const atual = this.academia();
+    const ensino = listarNomes(this.minhasModalidades()) || 'artes marciais';
     return atual
       ? whatsappLink(
           atual.telefoneWhatsapp,
-          `Olá! Sou professor de jiu-jitsu, vi a ${atual.nomeAcademia} no Tatame Connect e gostaria de conversar sobre aulas.`
+          `Olá! Sou professor de ${ensino}, vi a ${atual.nomeAcademia} no Tatame Connect e gostaria de conversar sobre aulas.`
         )
       : '';
   });
 
   ngOnInit(): void {
     this.carregar();
+    // Sem o perfil, a mensagem diz "artes marciais": o botão não espera por isso.
+    this.professorService.getMyProfile().subscribe({
+      next: (eu) => this.minhasModalidades.set(eu.modalidades.map((m) => m.modalidadeNome)),
+      error: () => undefined
+    });
   }
 
   carregar(): void {
