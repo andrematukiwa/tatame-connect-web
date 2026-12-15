@@ -1,83 +1,119 @@
-<tc-page-header title="Perfil do professor" />
+<tc-page-header title="Perfil do professor" backLink="/academia/dashboard" backLabel="Voltar para a busca" />
 
-<div class="content">
-  <a class="back" routerLink="/academia/dashboard">‹ Voltar para a busca</a>
-
+<div class="page">
   @if (loading()) {
-    <p class="muted">Carregando perfil...</p>
+    <tc-state type="loading" title="Carregando perfil..." />
   } @else if (errorMessage()) {
-    <div class="alert">{{ errorMessage() }}</div>
-  } @else if (professor(); as professor) {
-    <div class="card profile">
-      <div class="header">
-        <div class="avatar">
-          @if (professor.fotoUrl) {
-            <img [src]="professor.fotoUrl" alt="Foto de {{ professor.nomeCompleto }}" />
-          } @else {
-            <span>{{ professor.nomeCompleto.charAt(0) }}</span>
-          }
-        </div>
-        <div>
-          <h1>{{ professor.nomeCompleto }}</h1>
-          <p class="meta">Faixa {{ professor.faixa | titlecase }} · {{ professor.cidade }} - {{ professor.bairro }}</p>
-        </div>
+    <tc-state type="error" title="Não foi possível abrir" [message]="errorMessage()" actionLabel="Tentar de novo" (action)="carregar()" />
+  } @else if (professor(); as p) {
+    <div class="layout">
+      <div class="main">
+        <!-- Apresentação -->
+        <section class="hero" aria-labelledby="nome-professor">
+          <tc-avatar [src]="p.fotoUrl" [name]="p.nomeCompleto" role="PROFESSOR" [size]="104" />
+          <div class="identity">
+            <h2 id="nome-professor">{{ p.nomeCompleto }}</h2>
+            <div class="tags">
+              <tc-belt-badge [faixa]="p.faixa" />
+              <span class="location"><tc-icon name="map-pin" [size]="16" /> {{ p.bairro }}, {{ p.cidade }}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Indicadores -->
+        <ul class="stats" aria-label="Resumo profissional">
+          <li>
+            <span class="stat-icon"><tc-icon name="award" [size]="20" /></span>
+            <span class="stat-value">{{ p.tempoExperienciaAnos }} {{ p.tempoExperienciaAnos === 1 ? 'ano' : 'anos' }}</span>
+            <span class="stat-label">de experiência</span>
+          </li>
+          <li>
+            <span class="stat-icon"><tc-icon name="wallet" [size]="20" /></span>
+            <span class="stat-value">{{ valor() }}</span>
+            <span class="stat-label">{{ cobrancaSufixo[p.tipoCobranca] }}</span>
+          </li>
+          <li>
+            <span class="stat-icon"><tc-icon name="calendar" [size]="20" /></span>
+            <span class="stat-value">{{ p.diasDisponiveis.length }} {{ p.diasDisponiveis.length === 1 ? 'dia' : 'dias' }}</span>
+            <span class="stat-label">por semana</span>
+          </li>
+        </ul>
+
+        @if (p.bio) {
+          <section class="block" aria-labelledby="sobre">
+            <h3 id="sobre"><tc-icon name="user" [size]="18" /> Sobre</h3>
+            <p class="bio">{{ p.bio }}</p>
+          </section>
+        }
+
+        <section class="block" aria-labelledby="especialidades">
+          <h3 id="especialidades"><tc-icon name="target" [size]="18" /> Especialidades</h3>
+          <ul class="pills">
+            @for (item of p.especialidades; track item) {
+              <li>{{ especialidadeLabels[item] }}</li>
+            }
+          </ul>
+        </section>
+
+        <section class="block" aria-labelledby="disponibilidade">
+          <h3 id="disponibilidade"><tc-icon name="calendar" [size]="18" /> Disponibilidade</h3>
+          <p class="sub">Dias da semana</p>
+          <ul class="week">
+            @for (d of semana(); track d.dia) {
+              <li [class.on]="d.ativo">
+                <span>{{ d.label }}</span>
+                <span class="sr-only">{{ d.ativo ? 'disponível' : 'indisponível' }}</span>
+              </li>
+            }
+          </ul>
+          <p class="sub">Períodos</p>
+          <ul class="periods">
+            @for (per of periodos(); track per.value) {
+              <li [class.on]="per.ativo">
+                <tc-icon [name]="per.icon" [size]="18" />
+                <span>{{ per.label }}</span>
+                <span class="sr-only">{{ per.ativo ? 'disponível' : 'indisponível' }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        @if (p.equipeLinhagem) {
+          <section class="block" aria-labelledby="equipe">
+            <h3 id="equipe"><tc-icon name="shield" [size]="18" /> Equipe / Linhagem</h3>
+            <p class="team">{{ p.equipeLinhagem }}</p>
+          </section>
+        }
+
+        @if (p.certificadoUrl) {
+          <section class="block" aria-labelledby="certificado">
+            <h3 id="certificado"><tc-icon name="file-text" [size]="18" /> Certificado</h3>
+            <a class="doc" [href]="p.certificadoUrl" target="_blank" rel="noopener">
+              <span class="doc-icon"><tc-icon name="file-text" [size]="20" /></span>
+              <span class="doc-text">
+                <strong>Certificado enviado</strong>
+                <span>Abre em uma nova aba</span>
+              </span>
+              <tc-icon name="external-link" [size]="18" />
+            </a>
+          </section>
+        }
       </div>
 
-      <div class="grid">
-        <div>
-          <span class="label">Equipe / Linhagem</span>
-          <p>{{ professor.equipeLinhagem || 'Não informado' }}</p>
+      <!-- Contato: lateral fixa no computador, barra fixa no celular -->
+      <aside class="contact" aria-label="Contato">
+        <div class="contact-card">
+          <p class="contact-title">Gostou do perfil?</p>
+          <p class="contact-text">Fale direto com {{ primeiroNome() }} e combine os detalhes.</p>
+          <div class="contact-price">
+            <span>{{ valor() }}</span>
+            <small>{{ cobrancaSufixo[p.tipoCobranca] }}</small>
+          </div>
+          <a class="btn whatsapp" [href]="linkWhatsapp()" target="_blank" rel="noopener">
+            <tc-icon name="message-circle" [size]="20" /> Chamar no WhatsApp
+          </a>
         </div>
-        <div>
-          <span class="label">Experiência</span>
-          <p>{{ professor.tempoExperienciaAnos }} anos</p>
-        </div>
-        <div>
-          <span class="label">Valor pretendido</span>
-          <p>R$ {{ professor.valorPretendido }} ({{ tipoCobrancaLabels[professor.tipoCobranca] }})</p>
-        </div>
-      </div>
-
-      <div class="section">
-        <span class="label">Especialidades</span>
-        <div class="chips">
-          @for (item of professor.especialidades; track item) {
-            <span class="chip selected">{{ especialidadeLabels[item] }}</span>
-          }
-        </div>
-      </div>
-
-      <div class="section">
-        <span class="label">Disponibilidade</span>
-        <div class="chips">
-          @for (item of professor.diasDisponiveis; track item) {
-            <span class="chip selected">{{ diaSemanaLabels[item] }}</span>
-          }
-        </div>
-        <div class="chips">
-          @for (item of professor.periodosDisponiveis; track item) {
-            <span class="chip selected">{{ periodoLabels[item] }}</span>
-          }
-        </div>
-      </div>
-
-      @if (professor.bio) {
-        <div class="section">
-          <span class="label">Currículo</span>
-          <p>{{ professor.bio }}</p>
-        </div>
-      }
-
-      @if (professor.certificadoUrl) {
-        <div class="section">
-          <span class="label">Certificado</span>
-          <p><a [href]="professor.certificadoUrl" target="_blank" rel="noopener">Ver certificado enviado ↗</a></p>
-        </div>
-      }
-
-      <a class="btn btn-primary whatsapp" [href]="linkWhatsapp()" target="_blank" rel="noopener">
-        Entrar em contato pelo WhatsApp
-      </a>
+      </aside>
     </div>
   }
 </div>

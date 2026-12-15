@@ -39,42 +39,53 @@
   </form>
 
   @if (errorMessage()) {
-    <div class="alert">{{ errorMessage() }}</div>
+    <tc-state type="error" title="Não foi possível buscar" [message]="errorMessage()" actionLabel="Tentar de novo" (action)="buscar(page())" />
   }
 
-  @if (loading()) {
-    <p class="muted">Buscando professores...</p>
-  } @else if (resultados().length === 0) {
-    <p class="muted">Nenhum professor encontrado com esses filtros.</p>
-  } @else {
-    <p class="muted">{{ totalElements() }} professor(es) encontrado(s)</p>
+  @if (loading() && resultados().length === 0) {
+    <tc-state type="loading" title="Buscando professores..." />
+  } @else if (resultados().length === 0 && !errorMessage()) {
+    <tc-state icon="search" title="Nenhum professor encontrado" message="Tente outra cidade ou remova alguns filtros." />
+  } @else if (resultados().length > 0) {
+    <p class="summary" aria-live="polite">
+      {{ totalElements() }} {{ totalElements() === 1 ? 'professor encontrado' : 'professores encontrados' }}
+    </p>
 
-    <div class="results">
+    <ul class="results" [class.dim]="loading()">
       @for (professor of resultados(); track professor.id) {
-        <a class="result-card" [routerLink]="['/academia/professores', professor.id]">
-          <div class="avatar">
-            @if (professor.fotoUrl) {
-              <img [src]="professor.fotoUrl" alt="Foto de {{ professor.nomeCompleto }}" />
-            } @else {
-              <span>{{ professor.nomeCompleto.charAt(0) }}</span>
-            }
-          </div>
-          <div class="info">
-            <h3>
-              {{ professor.nomeCompleto }}
-              @if (professor.certificadoUrl) {
-                <span class="badge" title="Certificado enviado">✓ Certificado</span>
-              }
-            </h3>
-            <p class="meta">Faixa {{ professor.faixa | titlecase }} · {{ professor.cidade }} - {{ professor.bairro }}</p>
-            <p class="meta">{{ professor.tempoExperienciaAnos }} anos de experiência</p>
-          </div>
-          <div class="price">
-            R$ {{ professor.valorPretendido }}
-          </div>
-        </a>
+        <li>
+          <a class="pro" [routerLink]="['/academia/professores', professor.id]">
+            <tc-avatar class="pro-avatar" [src]="professor.fotoUrl" [name]="professor.nomeCompleto" role="PROFESSOR" [size]="56" />
+
+            <div class="pro-body">
+              <h3>
+                <span class="name">{{ professor.nomeCompleto }}</span>
+                @if (professor.certificadoUrl) {
+                  <span class="cert" title="Enviou certificado"><tc-icon name="check-circle" [size]="14" /> Certificado</span>
+                }
+              </h3>
+              <p class="meta">
+                <span><tc-icon name="map-pin" [size]="15" /> {{ professor.bairro }}, {{ professor.cidade }}</span>
+                <span>
+                  <tc-icon name="award" [size]="15" />
+                  {{ professor.tempoExperienciaAnos }} {{ professor.tempoExperienciaAnos === 1 ? 'ano' : 'anos' }} de experiência
+                </span>
+              </p>
+            </div>
+
+            <div class="pro-foot">
+              <tc-belt-badge [faixa]="professor.faixa" />
+              <div class="price">
+                <strong>{{ formatarValor(professor.valorPretendido) }}</strong>
+                <span>{{ cobrancaSufixo[professor.tipoCobranca] }}</span>
+              </div>
+            </div>
+
+            <tc-icon class="chev" name="chevron-right" [size]="20" />
+          </a>
+        </li>
       }
-    </div>
+    </ul>
 
     <div class="pagination">
       <button class="btn btn-outline" type="button" (click)="paginaAnterior()" [disabled]="page() === 0">Anterior</button>
