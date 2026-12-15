@@ -74,7 +74,7 @@
           </select>
         </div>
         <div class="field">
-          <label for="tempoExperienciaAnos">Tempo de experiência (anos)</label>
+          <label for="tempoExperienciaAnos">Experiência (anos)</label>
           <input id="tempoExperienciaAnos" type="number" min="0" formControlName="tempoExperienciaAnos" />
         </div>
       </div>
@@ -101,7 +101,7 @@
 
       <div class="field">
         <label>Dias disponíveis</label>
-        <div class="checkbox-group">
+        <div class="checkbox-group compact">
           @for (item of diasDisponiveisOpcoes; track item[0]) {
             <span class="chip" [class.selected]="diasSelecionados().includes(item[0])" (click)="toggleDia(item[0])">
               {{ item[1] }}
@@ -112,7 +112,7 @@
 
       <div class="field">
         <label>Período disponível</label>
-        <div class="checkbox-group">
+        <div class="checkbox-group compact">
           @for (item of periodosDisponiveis; track item[0]) {
             <span class="chip" [class.selected]="periodosSelecionados().includes(item[0])" (click)="togglePeriodo(item[0])">
               {{ item[1] }}
