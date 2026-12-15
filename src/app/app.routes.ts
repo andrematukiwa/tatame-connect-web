@@ -12,8 +12,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login/login').then((m) => m.Login)
   },
   {
+    // A escolha entre professor e academia fica na tela de boas-vindas.
     path: 'cadastro',
-    loadComponent: () => import('./features/auth/signup-select/signup-select').then((m) => m.SignupSelect)
+    pathMatch: 'full',
+    redirectTo: ''
   },
   {
     path: 'cadastro/professor',
