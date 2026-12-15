@@ -10,11 +10,29 @@
       <input id="cidade" type="text" formControlName="cidade" placeholder="Ex: São Paulo" />
     </div>
     <div class="field">
-      <label for="faixa">Faixa</label>
-      <select id="faixa" formControlName="faixa">
+      <label for="modalidade">Modalidade</label>
+      <select id="modalidade" formControlName="modalidade">
         <option value="">Todas</option>
-        @for (item of faixas; track item[0]) {
-          <option [value]="item[0]">{{ item[1] }}</option>
+        @if (destaques().length) {
+          <optgroup label="Mais procuradas">
+            @for (m of destaques(); track m.codigo) {
+              <option [value]="m.codigo">{{ m.nome }}</option>
+            }
+          </optgroup>
+          <optgroup label="Outras modalidades">
+            @for (m of outras(); track m.codigo) {
+              <option [value]="m.codigo">{{ m.nome }}</option>
+            }
+          </optgroup>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="graduacaoMinima">Graduação mínima</label>
+      <select id="graduacaoMinima" formControlName="graduacaoMinima">
+        <option value="">Qualquer</option>
+        @for (g of graduacoes(); track g.codigo) {
+          <option [value]="g.codigo">{{ g.nome }}</option>
         }
       </select>
     </div>
@@ -68,13 +86,25 @@
                 <span><tc-icon name="map-pin" [size]="15" /> {{ professor.bairro }}, {{ professor.cidade }}</span>
                 <span>
                   <tc-icon name="award" [size]="15" />
-                  {{ professor.tempoExperienciaAnos }} {{ professor.tempoExperienciaAnos === 1 ? 'ano' : 'anos' }} de experiência
+                  {{ anos(professor) }} {{ anos(professor) === 1 ? 'ano' : 'anos' }} de experiência
                 </span>
               </p>
             </div>
 
             <div class="pro-foot">
-              <tc-belt-badge [faixa]="professor.faixa" />
+              <div class="mods">
+                @if (emDestaque(professor); as d) {
+                  <tc-graduacao-badge
+                    [modalidade]="d.modalidadeNome"
+                    [graduacao]="d.graduacaoNome"
+                    [cores]="d.graduacaoCores"
+                    [faixa]="d.grupo === 'FAIXA'"
+                  />
+                }
+                @if (professor.modalidades.length > 1) {
+                  <span class="mais" [title]="outrasModalidades(professor)">+{{ professor.modalidades.length - 1 }}</span>
+                }
+              </div>
               <div class="price">
                 <strong>{{ formatarValor(professor.valorPretendido) }}</strong>
                 <span>{{ cobrancaSufixo[professor.tipoCobranca] }}</span>

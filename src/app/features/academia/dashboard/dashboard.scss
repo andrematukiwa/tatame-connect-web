@@ -149,6 +149,24 @@
   }
 }
 
+// Modalidade em destaque e "+N" quando ensina mais de uma.
+.mods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.mais {
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
 // Valor e, logo abaixo, a que ele se refere (por aula, por mês, a combinar).
 .price {
   display: flex;

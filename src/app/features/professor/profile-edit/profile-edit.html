@@ -64,30 +64,12 @@
       </div>
 
       <h3>Dados profissionais</h3>
-      <div class="row">
-        <div class="field">
-          <label for="faixa">Faixa</label>
-          <select id="faixa" formControlName="faixa">
-            @for (item of faixas; track item[0]) {
-              <option [value]="item[0]">{{ item[1] }}</option>
-            }
-          </select>
-        </div>
-        <div class="field">
-          <label for="tempoExperienciaAnos">Experiência (anos)</label>
-          <input id="tempoExperienciaAnos" type="number" min="0" formControlName="tempoExperienciaAnos" />
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="equipeLinhagem">Equipe / Linhagem</label>
-        <input id="equipeLinhagem" type="text" formControlName="equipeLinhagem" />
-      </div>
+      <app-modalidades-editor [(modalidades)]="modalidades" idPrefixo="perfil" />
 
       <div class="field">
         <label>Especialidades</label>
         <div class="checkbox-group">
-          @for (item of especialidadesDisponiveis; track item[0]) {
+          @for (item of especialidadesVisiveis(); track item[0]) {
             <span
               class="chip"
               [class.selected]="especialidadesSelecionadas().includes(item[0])"

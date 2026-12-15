@@ -14,7 +14,14 @@
           <div class="identity">
             <h2 id="nome-professor">{{ p.nomeCompleto }}</h2>
             <div class="tags">
-              <tc-belt-badge [faixa]="p.faixa" />
+              @if (p.modalidades[0]; as principal) {
+                <tc-graduacao-badge
+                  [modalidade]="principal.modalidadeNome"
+                  [graduacao]="principal.graduacaoNome"
+                  [cores]="principal.graduacaoCores"
+                  [faixa]="principal.grupo === 'FAIXA'"
+                />
+              }
               <span class="location"><tc-icon name="map-pin" [size]="16" /> {{ p.bairro }}, {{ p.cidade }}</span>
             </div>
           </div>
@@ -24,7 +31,7 @@
         <ul class="stats" aria-label="Resumo profissional">
           <li>
             <span class="stat-icon"><tc-icon name="award" [size]="20" /></span>
-            <span class="stat-value">{{ p.tempoExperienciaAnos }} {{ p.tempoExperienciaAnos === 1 ? 'ano' : 'anos' }}</span>
+            <span class="stat-value">{{ experiencia() }} {{ experiencia() === 1 ? 'ano' : 'anos' }}</span>
             <span class="stat-label">de experiência</span>
           </li>
           <li>
@@ -38,6 +45,11 @@
             <span class="stat-label">por semana</span>
           </li>
         </ul>
+
+        <section class="block" aria-labelledby="modalidades">
+          <h3 id="modalidades"><tc-icon name="award" [size]="18" /> {{ p.modalidades.length === 1 ? 'Modalidade' : 'Modalidades' }}</h3>
+          <app-modalidades-list [modalidades]="p.modalidades" />
+        </section>
 
         @if (p.bio) {
           <section class="block" aria-labelledby="sobre">
@@ -77,13 +89,6 @@
             }
           </ul>
         </section>
-
-        @if (p.equipeLinhagem) {
-          <section class="block" aria-labelledby="equipe">
-            <h3 id="equipe"><tc-icon name="shield" [size]="18" /> Equipe / Linhagem</h3>
-            <p class="team">{{ p.equipeLinhagem }}</p>
-          </section>
-        }
 
         @if (p.certificadoUrl) {
           <section class="block" aria-labelledby="certificado">

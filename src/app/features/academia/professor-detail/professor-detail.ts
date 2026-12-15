@@ -12,7 +12,9 @@ import { ProfessorService } from '../../../core/services/professor.service';
 import { COBRANCA_SUFIXO, formatarValor } from '../../../core/utils/valor';
 import { whatsappLink } from '../../../core/utils/whatsapp';
 import { Avatar } from '../../../shared/ui/avatar';
-import { BeltBadge } from '../../../shared/ui/belt-badge';
+import { GraduacaoBadge } from '../../../shared/ui/graduacao-badge';
+import { experienciaMaxima } from '../../../core/models/modalidade.models';
+import { ModalidadesList } from './modalidades-list';
 import { Icon, IconName } from '../../../shared/ui/icon';
 import { PageHeader } from '../../../shared/ui/page-header';
 import { StateView } from '../../../shared/ui/state-view';
@@ -27,7 +29,7 @@ const PERIODOS: { value: PeriodoEnum; icon: IconName }[] = [
 /** Perfil público do professor, visto pela academia. Só mostra o que o professor cadastrou. */
 @Component({
   selector: 'app-professor-detail',
-  imports: [Avatar, BeltBadge, Icon, PageHeader, StateView],
+  imports: [Avatar, GraduacaoBadge, ModalidadesList, Icon, PageHeader, StateView],
   templateUrl: './professor-detail.html',
   styleUrl: './professor-detail.scss'
 })
@@ -44,6 +46,8 @@ export class ProfessorDetail implements OnInit {
   readonly professor = signal<ProfessorResponse | null>(null);
   readonly errorMessage = signal<string | null>(null);
 
+  /** Maior experiência entre as modalidades. */
+  readonly experiencia = computed(() => experienciaMaxima(this.professor()?.modalidades ?? []));
   readonly primeiroNome = computed(() => this.professor()?.nomeCompleto.trim().split(/\s+/)[0] ?? '');
 
   readonly valor = computed(() => {
