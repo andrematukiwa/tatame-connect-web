@@ -1,7 +1,7 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, linkedSignal } from '@angular/core';
 import { RoleEnum } from '../../core/models/auth.models';
 
-/** Foto ou iniciais. Anel azul para academia, vermelho para professor. */
+/** Foto ou iniciais (também quando a foto não carrega). Anel azul para academia, vermelho para professor. */
 @Component({
   selector: 'tc-avatar',
   template: `
@@ -13,8 +13,8 @@ import { RoleEnum } from '../../core/models/auth.models';
       [style.height.px]="size()"
       [style.font-size.px]="size() * 0.38"
     >
-      @if (src()) {
-        <img [src]="src()" [alt]="name() ? 'Foto de ' + name() : ''" loading="lazy" />
+      @if (src() && !failed()) {
+        <img [src]="src()" [alt]="name() ? 'Foto de ' + name() : ''" loading="lazy" (error)="failed.set(true)" />
       } @else {
         <span aria-hidden="true">{{ initials() }}</span>
       }
@@ -35,6 +35,9 @@ export class Avatar {
   readonly name = input<string | null | undefined>('');
   readonly role = input<RoleEnum | null>(null);
   readonly size = input(48);
+
+  /** Volta a tentar sempre que a foto muda. */
+  protected readonly failed = linkedSignal({ source: this.src, computation: () => false });
 
   protected readonly initials = computed(() => {
     const parts = (this.name() ?? '').trim().split(/\s+/).filter(Boolean);

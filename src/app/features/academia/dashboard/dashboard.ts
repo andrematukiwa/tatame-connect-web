@@ -1,11 +1,15 @@
-import { TitleCasePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Avatar } from '../../../shared/ui/avatar';
+import { BeltBadge } from '../../../shared/ui/belt-badge';
+import { Icon } from '../../../shared/ui/icon';
 import { PageHeader } from '../../../shared/ui/page-header';
+import { StateView } from '../../../shared/ui/state-view';
 import { ProfessorService } from '../../../core/services/professor.service';
 import { extractErrorMessage } from '../../../core/utils/api-error';
+import { COBRANCA_SUFIXO, formatarValor } from '../../../core/utils/valor';
 import {
   ESPECIALIDADE_LABELS,
   EspecialidadeEnum,
@@ -16,7 +20,7 @@ import {
 
 @Component({
   selector: 'app-academia-dashboard',
-  imports: [ReactiveFormsModule, RouterLink, PageHeader, TitleCasePipe],
+  imports: [ReactiveFormsModule, RouterLink, Avatar, BeltBadge, Icon, PageHeader, StateView],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss'
 })
@@ -24,6 +28,8 @@ export class AcademiaDashboard implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly professorService = inject(ProfessorService);
 
+  readonly formatarValor = formatarValor;
+  readonly cobrancaSufixo = COBRANCA_SUFIXO;
   readonly faixas = Object.entries(FAIXA_LABELS) as [FaixaEnum, string][];
   readonly especialidades = Object.entries(ESPECIALIDADE_LABELS) as [EspecialidadeEnum, string][];
 
